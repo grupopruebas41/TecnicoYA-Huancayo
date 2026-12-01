@@ -78,7 +78,7 @@ function Card({card, now, navigate}) {
       <span className="adm-live-specialty" aria-hidden="true"><Icon name={SPECIALTY_ICONS[item.specialty_code] || 'requests'}/></span>
       <span className="adm-live-main">
         <span className="adm-live-line">
-          <strong>N.º {item.id} · {item.subcategory}</strong>
+          <strong title={`N.º ${item.id} · ${item.subcategory}`}>N.º {item.id} · {item.subcategory}</strong>
           <span className="adm-level" data-tone={URGENCY[key]}>{label}</span>
         </span>
         <span className="adm-live-meta">
