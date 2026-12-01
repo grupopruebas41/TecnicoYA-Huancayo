@@ -21,7 +21,10 @@ Archivo de relevo de Claude Code (regla 12 de AGENTS.md). La entrada más recien
 - **Lección:**
   - toda solicitud de la demo necesita sus `request_events` y un estado que el barrido pueda avanzar;
   - las ventanas de tiempo van sobre la fecha del hecho, no sobre `updated_at`.
-- **Local:** Cypress no arranca en esta máquina («* is not a valid URL»); las Cypress se validan en la CI.
+- **2026-12-01, DEF-89 (`ee1dece`):** avisos de Symfony del 2026-11-25 en producción. Actualización puntual sin `-W` de http-kernel, http-foundation, routing y mailer; CI del PR en verde.
+- **Bloqueo del e2e-cierre (decisión pendiente):** el runner pasó de Chrome 157 a Chrome 158 y Cypress 16.1.1 se cae al conectarse, con «* is not a valid URL», antes de la primera prueba. Pasa en la rama, en `main` (run `46751860627`) y en local. S07 pasó con Chrome 157 (run `45530305843`).
+  - Opción A (recomendada): fijar Chrome 157 en `e2e-cierre.yml` con `browser-actions/setup-chrome`.
+  - Opción B: correr con Electron.
 
 ## 2026-11-25 · Fase A3 del panel del administrador (Operación)
 
