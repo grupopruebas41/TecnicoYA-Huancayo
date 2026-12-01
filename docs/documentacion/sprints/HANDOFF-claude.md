@@ -2,6 +2,27 @@
 
 Archivo de relevo de Claude Code (regla 12 de AGENTS.md). La entrada más reciente va primero. Al empezar, leer también [HANDOFF-codex.md](HANDOFF-codex.md).
 
+## 2026-11-25 · Revisión del #70 (Fase A3)
+
+- **Rama:** la misma, `feature/pimentel/admin/a3-operacion`.
+- **Commits:** de `4885aed` a `231310e`; los detalles están en el avance.
+- **Hecho:**
+  - DEF-85: `DemoTimeline` arma la línea de tiempo de la demo y de la siembra E2E; la demo con rondas vencidas queda en el pendiente;
+  - DEF-86: `pending_overdue` en el tablero;
+  - DEF-87: contador del menú con `has-count`;
+  - DEF-88: la ventana de vencidas usa `expires_at`;
+  - `action_reasons` y el motivo de la intervención en la línea de tiempo;
+  - alertas con `level`, servicio, rondas y `low_performance` (`LowPerformance` compartido con las tareas del Inicio);
+  - rediseño del detalle, el tablero y las alertas.
+- **Pruebas:**
+  - Pest de Sprint07: 114 de 114, más S07-TC-240;
+  - Vitest: 566 de 566, con lint y build correctos;
+  - e2e-cierre `45530305843`: S07 sin fallos; S01-TC-077 falló por la cookie de sesión y se repite sola en `46751348131`.
+- **Lección:**
+  - toda solicitud de la demo necesita sus `request_events` y un estado que el barrido pueda avanzar;
+  - las ventanas de tiempo van sobre la fecha del hecho, no sobre `updated_at`.
+- **Local:** Cypress no arranca en esta máquina («* is not a valid URL»); las Cypress se validan en la CI.
+
 ## 2026-11-25 · Fase A3 del panel del administrador (Operación)
 
 - **Rama:** `feature/pimentel/admin/a3-operacion`.

@@ -49,12 +49,36 @@
 - **Base de desarrollo:** ejecutar `php artisan migrate` (una migración nueva) y, con `TECNICOYA_DEMO_PASSWORD`, `php artisan db:seed --class=DemoSeeder`.
 - **DEF-82:** sigue abierto (419 intermitente en el cambio de cuenta del S04); propuesta de corrección en un PR aparte.
 - **Distancias de Pilcomayo y Huancán (D-124):** siguen pendientes.
-- **Siguiente:** Fase A4, desde S07-TC-225.
+- **Siguiente:** Fase A4, desde S07-TC-241 (después de la revisión del #70).
+
+## Revisión del #70 (2026-11-25)
+
+- **Pedido de Pimentel:** antes de integrar, corregir la línea de tiempo vacía y rediseñar el detalle, el tablero, las alertas y el contador del menú.
+- **Defectos:**
+  - DEF-85: la demo no creaba eventos en la línea de tiempo y dejaba una solicitud buscando sin ronda;
+  - DEF-86: «Vence en 0 min» en pendientes ya vencidos;
+  - DEF-87: el contador del menú bajaba debajo del texto;
+  - DEF-88: el tablero mostraba ofertas vencidas hace meses.
+- **Commits:**
+  - Pest en rojo `4885aed` y `4cf8903`;
+  - Vitest en rojo `00f72a7`;
+  - backend `b93eba7` y `f8d8826`;
+  - frontend `b76623e`;
+  - Cypress `b6ec039` y `231310e`;
+  - docs `2014611`.
+- **IDs nuevos:**
+  - Pest: S07-TC-225 a 229 y 240;
+  - Vitest: S07-TC-230 a 236;
+  - Cypress: S07-TC-237 a 239.
+- **Adaptadas** (explicado en el código): S07-TC-210, 217, 139, 221 y 222.
+- **Evidencias:** `docs/documentacion/evidencias/sprint-07/admin-a3-revision/`.
+- **Siguiente:** la Fase A4 empieza en S07-TC-241.
 
 ## Registro de uso de IA
 
 - **Herramienta y modelo:** Claude Code (Claude Opus 5.5), 2026-11-25.
 - **Qué se aceptó:** intervención, exportación, tablero, alertas, pantallas, demo y pruebas.
+- **Qué se corrigió (revisión del #70):** un ayudante de prueba con el tipo de fecha equivocado; dos Cypress mías (el estado de la solicitud tras otra prueba y unas expresiones regulares sin sus barras invertidas); DEF-88, visto en las capturas.
 - **Qué se corrigió:**
   - en mis pruebas: el ayudante de la solicitud asignada debía rechazar antes las demás ofertas pendientes; la cabecera `Idempotency-Key` quedaba entre peticiones;
   - en el código: el espacio de nombres de `EffectivePermissions`; la señal del tablero usaba el evento del outbox y duplicaba su difusión (S04-TC-068);
