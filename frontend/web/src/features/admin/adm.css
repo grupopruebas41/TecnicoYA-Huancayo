@@ -863,7 +863,7 @@ html[data-motion="reduce"] :is(.adm-sort-arrow, .adm-group-chevron, .adm-row-cli
 
 /* Visto en las capturas de la segunda revisión: la tarjeta medía 122 px (el título y la etiqueta en dos líneas).
    Fila 1 en una sola línea con puntos suspensivos (el texto completo va en el title); objetivo ≈ 90–110 px. */
-button.adm-live-card { min-height: 0; padding: 8px 8px 8px 10px; row-gap: 0; }
+button.adm-live-card { min-height: 90px; padding: 8px 8px 8px 10px; row-gap: 0; }
 .adm-live-line { flex-wrap: nowrap; min-width: 0; }
 .adm-live-line strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-live-line .adm-level { flex: 0 0 auto; }
