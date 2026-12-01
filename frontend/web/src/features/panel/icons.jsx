@@ -68,6 +68,6 @@ const PATHS = {
 // raw: solo los trazos, para dibujarlos dentro de otro SVG (ilustraciones del portafolio, D-101).
 export default function Icon({name, raw = false}) {
   if (raw) return <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{PATHS[name]}</g>;
-  return <svg className="panel-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+  return <svg className="panel-svg-icon" data-icon={name} viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{PATHS[name]}</svg>;
 }

@@ -131,7 +131,7 @@ function ActionBar({actions, reasons, onOpen}) {
     <div role="toolbar" aria-label="Acciones de la solicitud" className="adm-request-actions">
       {(actions.rematch || reasons?.rematch) && <button type="button" className="adm-btn adm-btn-primary" disabled={!actions.rematch}
         title={actions.rematch ? undefined : reasons.rematch} onClick={() => onOpen('rematch')}>
-        <Icon name="search"/>{INTERVENTIONS.rematch.open}</button>}
+        <Icon name="bolt"/>{INTERVENTIONS.rematch.open}</button>}
       {(actions.cancel || reasons?.cancel) && <button type="button" className="adm-btn adm-btn-danger" disabled={!actions.cancel}
         title={actions.cancel ? undefined : reasons.cancel} onClick={() => onOpen('cancellation')}>
         <Icon name="close"/>{INTERVENTIONS.cancellation.open}</button>}
