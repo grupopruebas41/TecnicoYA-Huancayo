@@ -49,7 +49,7 @@
 - **Base de desarrollo:** ejecutar `php artisan migrate` (una migración nueva) y, con `TECNICOYA_DEMO_PASSWORD`, `php artisan db:seed --class=DemoSeeder`.
 - **DEF-82:** sigue abierto (419 intermitente en el cambio de cuenta del S04); propuesta de corrección en un PR aparte.
 - **Distancias de Pilcomayo y Huancán (D-124):** siguen pendientes.
-- **Siguiente:** Fase A4, desde S07-TC-241 (después de la revisión del #70).
+- **Siguiente:** Fase A4, desde S07-TC-251 (después de las dos revisiones del #70).
 
 ## Revisión del #70 (2026-11-25)
 

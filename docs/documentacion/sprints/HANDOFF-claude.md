@@ -2,6 +2,27 @@
 
 Archivo de relevo de Claude Code (regla 12 de AGENTS.md). La entrada más reciente va primero. Al empezar, leer también [HANDOFF-codex.md](HANDOFF-codex.md).
 
+## 2026-12-01 · Segunda revisión del #70 y D-125 (Chrome 157)
+
+- **PR #71** (`feature/pimentel/e2e-cierre/s07`, desde `main`):
+  - `e2e-cierre` usa Chrome 157 con `browser-actions/setup-chrome` (por SHA);
+  - D-125 registrada;
+  - su propio e2e-cierre (run `46762760364`) dio los 6 sprints en verde.
+- **#70, segunda revisión:**
+  - DEF-90: `DemoStaleRequests` pone al día lo que busca hace semanas;
+  - `status_counts` y `specialty_code` en el listado;
+  - rediseño de la tabla y de los filtros de Solicitudes, del tablero en 3 columnas y de las alertas con resumen y grupos.
+- **Commits:** de `b25a3fe` a `02d20af`, más los de docs y Cypress.
+- **Pruebas:**
+  - Pest: S07-TC-241 a 243, con 146 de 146 en las suites afectadas;
+  - Vitest: S07-TC-244 a 247, y 568 de 570 en la completa (las 2 restantes son vencimientos por tiempo que solos pasan);
+  - Cypress: S07-TC-248 a 250 y las adaptadas.
+- **Pendiente:**
+  - e2e-cierre del #70 con Chrome 157, cuando se integre el #71 y se traiga `main`;
+  - después del cierre del S7, revisar una versión de Cypress compatible con Chrome 158 (D-125).
+- **Fase A4:** empieza en S07-TC-251.
+- **Local:** Docker Desktop está en `%LOCALAPPDATA%ProgramsDockerDesktop`; tras reiniciar el equipo hay que iniciarlo antes de Pest.
+
 ## 2026-11-25 · Revisión del #70 (Fase A3)
 
 - **Rama:** la misma, `feature/pimentel/admin/a3-operacion`.

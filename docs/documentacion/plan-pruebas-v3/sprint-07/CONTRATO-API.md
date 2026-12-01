@@ -499,3 +499,18 @@ Todo es aditivo y funciona igual sobre MySQL y SQLite (grupo `sqlite`, S07-TC-22
 - **`DemoTimeline`:** la demo y la siembra E2E del S7 crean la línea de tiempo de sus solicitudes (DEF-85).
 - **`DemoAdminOperations`:** la solicitud con 2 rondas vencidas queda en el pendiente de 24 h (antes quedaba buscando sin ronda y nunca vencía) y la que está por vencer suma su ronda vencida.
 
+## 14. Cambios de la versión 1.10 (2026-12-01): segunda revisión del #70
+
+### 14.1 `GET /admin/requests` **[cambia, aditivo]**
+
+- **`status_counts`:** `{estado: cantidad}` de la vista con todos los filtros **menos** el de estado; los chips de estado muestran su contador.
+- **Cada fila:** suma `specialty_code` para el ícono de la especialidad.
+
+### 14.2 Datos (DEF-90)
+
+- **`DemoStaleRequests`:** DemoSeeder pone al día las solicitudes de las cuentas `@example.test` con las reglas del flujo real, también en bases ya sembradas:
+  - lo que busca sin una ronda abierta vigente pasa al pendiente de 24 h (`pending_hours`) desde que se envió o desde que cerró su última ronda, o vence si ese plazo ya pasó;
+  - un pendiente con el plazo vencido vence en su plazo.
+
+  Cada paso deja su evento en la línea de tiempo.
+
