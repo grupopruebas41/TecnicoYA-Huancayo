@@ -319,7 +319,8 @@ test('S07-TC-139 las solicitudes se filtran y su detalle muestra la línea de ti
     district: 'Huancayo', client: 'Rosa Huamán', technician: {id: 3, name: 'Técnico ABCDE'}, created_at: '2026-10-27T14:00:00Z'}], page: 1, per_page: 20, total: 1}}; };
   render(<RequestsAdmin/>);
   expect(await screen.findByRole('table', {name: 'Solicitudes (1)'})).toHaveTextContent('Técnico ABCDE');
-  fireEvent.change(screen.getByLabelText('Estado'), {target: {value: 'assigned'}});
+  // Segunda revisión del #70: el estado se elige con chips («Asignadas»), no con un select.
+  fireEvent.click(within(screen.getByRole('group', {name: 'Filtrar por estado'})).getByRole('button', {name: /^Asignadas/}));
   fireEvent.change(await screen.findByLabelText('Especialidad'), {target: {value: '10'}});
   fireEvent.change(screen.getByLabelText('N.º de solicitud'), {target: {value: '5'}});
   await waitFor(() => expect(calls.at(-1)).toBe('/admin/requests?status=assigned&specialty_id=10&q=5&page=1&per_page=20'));

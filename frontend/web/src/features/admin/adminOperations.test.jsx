@@ -83,7 +83,8 @@ test('S07-TC-211 la lista de Solicitudes tiene estado con ícono y texto, etique
   expect(within(rows[1]).getByText('Asignada').closest('.adm-status')).toHaveAttribute('data-tone');
   expect(within(rows[0]).getByRole('button', {name: 'Ver la solicitud 41'})).toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText('Estado'), {target: {value: 'sent'}});
+  // Segunda revisión del #70: el estado se elige con chips («Buscando» es «sent»), no con un select.
+  fireEvent.click(within(screen.getByRole('group', {name: 'Filtrar por estado'})).getByRole('button', {name: 'Buscando'}));
   fireEvent.click(screen.getByRole('button', {name: 'Exportar CSV'}));
   await waitFor(() => expect(download).toHaveBeenCalledWith('/admin/requests/export?status=sent', 'solicitudes.csv'));
   expect(await screen.findByText('Descargamos el CSV de la vista filtrada.')).toBeInTheDocument();
@@ -150,14 +151,16 @@ test('S07-TC-215 el tablero en vivo muestra la ronda, la cuenta regresiva de cad
   const navigate = vi.fn();
   render(<AdmLive navigate={navigate}/>);
   await act(async () => { await Promise.resolve(); });
-  const searching = screen.getByRole('region', {name: 'Buscando técnico'});
+  // Segunda revisión del #70: lo que tiene ofertas abiertas va en su columna, con la cuenta de la primera oferta en la
+  // tarjeta compacta; el pendiente se llama «Pendiente de 24 h» y las vencidas van en la franja «Vencidas recientes».
+  const searching = screen.getByRole('region', {name: 'Ofertas abiertas'});
   expect(searching).toHaveTextContent('Ronda 1');
-  const timer = within(searching).getByRole('timer', {name: /Luz Demo/});
+  const timer = within(searching).getByRole('timer', {name: /solicitud 41/});
   expect(timer).toHaveTextContent('08:00');
   act(() => { vi.advanceTimersByTime(1000); });
   expect(timer).toHaveTextContent('07:59');
-  expect(screen.getByRole('region', {name: 'En el pendiente de 24 h'})).toHaveTextContent('Vence en 3 h 20 min');
-  expect(screen.getByRole('region', {name: 'Ofertas vencidas (24 h)'})).toHaveTextContent('Técnico Ocupado Demo');
+  expect(screen.getByRole('region', {name: 'Pendiente de 24 h'})).toHaveTextContent('Vence en 3 h 20 min');
+  expect(screen.getByRole('region', {name: 'Vencidas recientes'})).toHaveTextContent('Técnico Ocupado Demo');
   fireEvent.click(within(searching).getByRole('button', {name: 'Ver la solicitud 41'}));
   expect(navigate).toHaveBeenCalledWith('requests', {request: 41});
 });
@@ -191,10 +194,12 @@ test('S07-TC-217 las alertas salen en orden de prioridad con color, ícono y tex
   render(<AdmAlerts navigate={navigate}/>);
   // Revisión del #70: las alertas van agrupadas por tipo (en el mismo orden de prioridad), el color sale del nivel que
   // manda el servidor (urgente rojo, atención ámbar) y el plazo del pendiente va en el título.
+  // Segunda revisión del #70: el tiempo va en su propia columna de la fila compacta, fuera del título.
   await screen.findByRole('group', {name: 'Filtrar alertas'});
   const items = [...document.querySelectorAll('.adm-alert')];
   expect(items.map(li => li.querySelector('.adm-alert-title').textContent)).toEqual([
-    'Pendiente de 24 h: vence en 40 min', 'Sin técnico hace 1 h 30 min', '2 rondas seguidas sin aceptación', 'Falla de sensor sin atender hace 2 h 5 min']);
+    'Pendiente de 24 h por vencer', 'Sin técnico asignado', '2 rondas seguidas sin aceptación', 'Falla de sensor sin atender']);
+  expect(items.map(li => li.querySelector('.adm-alert-time').textContent)).toEqual(['vence en 40 min', 'hace 1 h 30 min', '', 'hace 2 h 5 min']);
   expect(items.map(li => li.getAttribute('data-tone'))).toEqual(['warning', 'warning', 'warning', 'danger']);
   expect(items[0].querySelector('.adm-alert-icon svg')).not.toBeNull();
 

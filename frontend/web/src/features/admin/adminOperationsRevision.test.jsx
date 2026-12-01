@@ -155,6 +155,9 @@ test('S07-TC-232 la línea de tiempo del detalle va por día, con hora, ícono y
   expect(events[3]).toHaveTextContent('Administración Demo');
 });
 
+// Segunda revisión del #70: S07-TC-233 a 236 siguen probando lo mismo (urgencia, DEF-86, nivel y tiempos de las alertas)
+// sobre el marcado nuevo: tarjetas compactas en columnas, franja «Vencidas recientes», filas de alerta con su tiempo
+// aparte y grupos «Sin técnico», «Sensores con falla» y «Desempeño bajo».
 test('S07-TC-233 el tablero en vivo resume arriba y cada tarjeta muestra urgencia, especialidad, espera, ronda y anillo con mm:ss', async () => {
   vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout']});
   vi.setSystemTime(new Date(NOW));
@@ -162,26 +165,25 @@ test('S07-TC-233 el tablero en vivo resume arriba y cada tarjeta muestra urgenci
   await act(async () => { await Promise.resolve(); });
   const summary = screen.getByRole('group', {name: 'Resumen del emparejamiento'});
   expect([...summary.querySelectorAll('.adm-kpi')].map(kpi => kpi.textContent)).toEqual(
-    ['2Buscando ahora', '3Ofertas abiertas', '1Pendientes de 24 h']);
-  const searching = screen.getByRole('region', {name: 'Buscando técnico'});
-  expect(searching.querySelector('.adm-live-count')).toHaveTextContent('2');
-  const [first, second] = within(searching).getAllByRole('listitem').filter(li => li.classList.contains('adm-live-card'));
-  expect(first).toHaveAttribute('data-urgency', 'ok');
+    ['0Buscando técnico', '3Ofertas abiertas', '1Pendiente de 24 h', '1Vencidas recientes']);
+  const offers = screen.getByRole('region', {name: 'Ofertas abiertas'});
+  expect(offers.querySelector('.adm-live-count')).toHaveTextContent('2');
+  const [second, first] = within(offers).getAllByRole('button');
+  expect(second).toHaveAttribute('aria-label', 'Ver la solicitud 44');
   expect(second).toHaveAttribute('data-urgency', 'soon');
+  expect(first).toHaveAttribute('data-urgency', 'ok');
   expect(first.querySelector('.adm-live-specialty svg')).not.toBeNull();
   expect(first).toHaveTextContent('N.º 41 · Instalaciones residenciales');
-  expect(first).toHaveTextContent('Buscando hace 50 min');
+  expect(first).toHaveTextContent('hace 50 min');
   expect(first).toHaveTextContent('Ronda 1 · 2 ofertas abiertas · 1 vencida');
   expect(second).toHaveTextContent('Ronda 2 · 1 oferta abierta');
-  const offer = within(first).getAllByRole('listitem')[0];
-  expect(offer.querySelector('svg.adm-mini-ring')).not.toBeNull();
-  expect(within(offer).getByText('Pendiente').closest('.adm-status')).toHaveAttribute('data-tone');
-  expect(within(offer).getByRole('timer')).toHaveTextContent('08:00');
+  expect(first.querySelector('svg.adm-mini-ring')).not.toBeNull();
+  expect(within(first).getByRole('timer')).toHaveTextContent('08:00');
   act(() => { vi.advanceTimersByTime(3 * 60000 + 1000); });
   expect(first).toHaveAttribute('data-urgency', 'soon');
   act(() => { vi.advanceTimersByTime(5 * 60000); });
   expect(first).toHaveAttribute('data-urgency', 'expired');
-  expect(within(first).getByRole('button', {name: 'Ver la solicitud 41'})).toHaveClass('adm-btn-secondary');
+  expect(first).toHaveClass('adm-live-card');
 });
 
 test('S07-TC-234 el pendiente vencido no queda en su columna ni dice «Vence en 0 min»: sale aparte con «Venció hace» [DEF-86]', async () => {
@@ -189,10 +191,10 @@ test('S07-TC-234 el pendiente vencido no queda en su columna ni dice «Vence en 
   vi.setSystemTime(new Date(NOW));
   render(<AdmLive navigate={vi.fn()}/>);
   await act(async () => { await Promise.resolve(); });
-  const pending = screen.getByRole('region', {name: 'En el pendiente de 24 h'});
+  const pending = screen.getByRole('region', {name: 'Pendiente de 24 h'});
   expect(pending).toHaveTextContent('Vence en 3 h 20 min');
   expect(pending).not.toHaveTextContent('N.º 39');
-  const overdue = screen.getByRole('region', {name: 'Pendientes ya vencidos'});
+  const overdue = screen.getByRole('region', {name: 'Vencidas recientes'});
   expect(overdue).toHaveTextContent('N.º 39 · Redes');
   expect(overdue).toHaveTextContent('Venció hace 45 min');
   expect(document.body).not.toHaveTextContent('Vence en 0 min');
@@ -202,49 +204,49 @@ test('S07-TC-234 el pendiente vencido no queda en su columna ni dice «Vence en 
   expect(pending).toHaveTextContent('Venció hace 1 min');
 });
 
-test('S07-TC-235 las alertas tienen nivel con color e ícono, tiempos legibles, detalle del servicio y van agrupadas con chips', async () => {
-  const navigate = vi.fn();
-  render(<AdmAlerts navigate={navigate}/>);
-  const urgent = (await screen.findAllByRole('listitem')).find(li => li.textContent.includes('N.º 12'));
+test('S07-TC-235 las alertas tienen nivel con color e ícono, tiempos legibles, detalle del servicio y van agrupadas con su filtro', async () => {
+  render(<AdmAlerts navigate={vi.fn()}/>);
+  const summary = await screen.findByRole('group', {name: 'Filtrar alertas'});
+  const urgent = screen.getAllByRole('listitem').find(li => li.textContent.includes('N.º 12'));
   expect(urgent).toHaveAttribute('data-level', 'urgent');
   expect(urgent).toHaveAttribute('data-tone', 'danger');
   expect(urgent.querySelector('.adm-alert-icon svg')).not.toBeNull();
   expect(within(urgent).getByText('Urgente')).toHaveClass('adm-level');
-  expect(urgent).toHaveTextContent('Sin técnico hace 27 días');
-  expect(urgent).toHaveTextContent('Cómputo · Huancayo · 3 rondas sin aceptar');
+  expect(urgent.querySelector('.adm-alert-time')).toHaveTextContent('hace 27 días');
+  expect(urgent.querySelector('.adm-alert-detail')).toHaveTextContent('N.º 12 · Cómputo · Huancayo · 3 rondas sin aceptar');
   const attention = screen.getAllByRole('listitem').find(li => li.textContent.includes('N.º 41'));
   expect(attention).toHaveAttribute('data-tone', 'warning');
-  expect(attention).toHaveTextContent('Sin técnico hace 3 h 20 min');
+  expect(attention.querySelector('.adm-alert-time')).toHaveTextContent('hace 3 h 20 min');
   expect(attention).toHaveTextContent('Atención');
   expect(document.body).not.toHaveTextContent(/\d{3,} h/);
 
-  const groups = screen.getAllByRole('region').filter(region => region.classList.contains('adm-alert-group'));
-  expect(groups.map(group => group.querySelector('h3').textContent)).toEqual(
-    ['Pendientes por vencer1', 'Sin técnico asignado2', 'Sensores con falla1', 'Desempeño bajo1']);
-  const chips = screen.getByRole('group', {name: 'Filtrar alertas'});
-  fireEvent.click(within(chips).getByRole('button', {name: 'Sin técnico asignado (2)'}));
-  expect(within(chips).getByRole('button', {name: 'Sin técnico asignado (2)'})).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getAllByRole('region').filter(region => region.classList.contains('adm-alert-group'))).toHaveLength(1);
-  fireEvent.click(within(chips).getByRole('button', {name: 'Todas (5)'}));
+  const groups = () => screen.getAllByRole('region').filter(region => region.classList.contains('adm-alert-group'));
+  expect(groups().map(group => group.querySelector('h3').textContent)).toEqual(['Sin técnico3', 'Sensores con falla1', 'Desempeño bajo1']);
+  fireEvent.click(within(summary).getByRole('button', {name: 'Sin técnico (3)'}));
+  expect(within(summary).getByRole('button', {name: 'Sin técnico (3)'})).toHaveAttribute('aria-pressed', 'true');
+  expect(groups()).toHaveLength(1);
+  fireEvent.click(within(summary).getByRole('button', {name: 'Sin técnico (3)'}));
+  expect(groups()).toHaveLength(3);
 
-  const rematch = within(urgent).getByRole('button', {name: 'Reenviar la solicitud 12'});
-  const open = within(urgent).getByRole('button', {name: 'Ver la solicitud 12'});
-  expect(rematch).toHaveClass('adm-btn-primary');
-  expect(open).toHaveClass('adm-btn-secondary');
+  expect(within(urgent).getByRole('button', {name: 'Reenviar la solicitud 12'})).toHaveClass('adm-btn-primary');
+  expect(within(urgent).getByRole('button', {name: 'Ver la solicitud 12'})).toHaveClass('adm-btn-secondary');
 });
 
 test('S07-TC-236 el desempeño bajo es seguimiento en azul con «Revisar», y la falla IoT es urgente con «Ver sensores»', async () => {
   const navigate = vi.fn();
   render(<AdmAlerts navigate={navigate}/>);
-  const items = await screen.findAllByRole('listitem');
+  await screen.findByRole('group', {name: 'Filtrar alertas'});
+  const items = screen.getAllByRole('listitem');
   const low = items.find(li => li.textContent.includes('Técnico Ocupado Demo'));
   expect(low).toHaveAttribute('data-tone', 'info');
   expect(within(low).getByText('Seguimiento')).toHaveClass('adm-level');
-  expect(low).toHaveTextContent('6 ofertas en 30 días · 1 aceptada · 4 vencidas');
+  expect(low).toHaveTextContent('6 ofertas · 1 aceptada · 4 vencidas');
+  expect(low.querySelector('.adm-alert-time')).toHaveTextContent('últimos 30 días');
   fireEvent.click(within(low).getByRole('button', {name: 'Revisar el desempeño de Técnico Ocupado Demo'}));
   expect(navigate).toHaveBeenCalledWith('performance', {technician: 3});
   const iot = items.find(li => li.textContent.includes('Vitrina 1'));
   expect(iot).toHaveAttribute('data-tone', 'danger');
-  expect(iot).toHaveTextContent('Falla de sensor sin atender hace 2 h 5 min');
+  expect(iot.querySelector('.adm-alert-title')).toHaveTextContent('Falla de sensor sin atender');
+  expect(iot.querySelector('.adm-alert-time')).toHaveTextContent('hace 2 h 5 min');
   expect(within(iot).getByRole('button', {name: 'Ver sensores'})).toHaveClass('adm-btn-primary');
 });
