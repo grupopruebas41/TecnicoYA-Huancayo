@@ -171,3 +171,80 @@ it('S07-TC-240 «Ofertas vencidas (24 h)» cuenta por el vencimiento de la ofert
 
     expect(collect($expired)->pluck('request_id')->all())->toBe([(int) $recent->id]);
 });
+
+/** Siembra DemoSeeder con una contraseña generada al vuelo (APP_ENV=local). */
+function s07a3rDemo(object $test): void
+{
+    Storage::fake('public');
+    $password = Str::password(20);
+    $name = DemoSeeder::PASSWORD_VARIABLE;
+    putenv("$name=$password");
+    $_ENV[$name] = $_SERVER[$name] = $password;
+    app()['env'] = 'local';
+    $test->seed(DemoSeeder::class);
+}
+
+/** Solicitudes «buscando» antiguas de una cuenta @example.test, como las que deja una base local sin el worker de la cola. */
+function s07a3rStale(int $clientId): array
+{
+    $old = Sprint04::sentRequest(['client_id' => $clientId, 'submitted_at' => now()->subDays(34), 'created_at' => now()->subDays(34)]);
+    $recent = Sprint04::sentRequest(['client_id' => $clientId, 'submitted_at' => now()->subHours(3)]);
+    s07a3rRound($recent, 1, [[Sprint04::technician()->id, 'expired']], 'closed', now()->subHours(3));
+    $oldPending = Sprint04::sentRequest(['client_id' => $clientId, 'status' => 'pending_availability', 'submitted_at' => now()->subDays(3),
+        'pending_since' => now()->subDays(3), 'pending_expires_at' => now()->subDays(2)]);
+    $fresh = Sprint04::sentRequest(['client_id' => $clientId, 'submitted_at' => now()->subMinutes(5)]);
+    s07a3rRound($fresh, 1, [[Sprint04::technician()->id, 'pending']], 'open', now()->subMinutes(4));
+
+    return [$old, $recent, $oldPending, $fresh];
+}
+
+it('S07-TC-241 al sembrar, la demo pone al día lo que «busca» hace semanas: vence o pasa al pendiente según las reglas, también en una base ya sembrada [DEF-90]', function () {
+    s07a3rDemo($this);
+    $clientId = (int) DB::table('client_profiles as c')->join('users as u', 'u.id', '=', 'c.user_id')
+        ->where('u.email', 'demo-cliente@example.test')->value('c.id');
+    [$old, $recent, $oldPending, $fresh] = s07a3rStale($clientId);
+
+    s07a3rDemo($this);
+
+    $row = fn (object $request) => DB::table('service_requests')->find($request->id);
+    $types = fn (object $request) => DB::table('request_events')->where('request_id', $request->id)->pluck('event_type')->all();
+    $utc = fn (?string $value) => $value === null ? null : CarbonImmutable::parse($value, 'UTC')->toDateTimeString();
+    // Sin ronda: entra al pendiente al enviarse y vence a las 24 h.
+    expect($row($old)->status)->toBe('expired')
+        ->and($utc($row($old)->closed_at))->toBe(CarbonImmutable::parse($old->submitted_at, 'UTC')->addDay()->toDateTimeString())
+        ->and($types($old))->toContain('request.pending', 'request.expired');
+    // Con su ronda cerrada hace 2 h 50 min: está en el pendiente desde entonces y le quedan 21 h 10 min.
+    $closedAt = CarbonImmutable::parse(DB::table('offer_rounds')->where('request_id', $recent->id)->value('closed_at'), 'UTC');
+    expect($row($recent)->status)->toBe('pending_availability')
+        ->and($utc($row($recent)->pending_since))->toBe($closedAt->toDateTimeString())
+        ->and($utc($row($recent)->pending_expires_at))->toBe($closedAt->addDay()->toDateTimeString())
+        ->and($types($recent))->toContain('request.pending');
+    // El pendiente con el plazo vencido queda vencido en su plazo; lo que busca con una ronda abierta no cambia.
+    expect($row($oldPending)->status)->toBe('expired')
+        ->and($utc($row($oldPending)->closed_at))->toBe($utc($oldPending->pending_expires_at))
+        ->and($row($fresh)->status)->toBe('sent');
+
+    Sanctum::actingAs(User::query()->where('email', 'demo-admin@example.test')->sole());
+    $live = $this->getJson('/api/v1/admin/matching/live')->assertOk()->json('data');
+    foreach ($live['searching'] as $item) {
+        expect(CarbonImmutable::parse($item['submitted_at'])->greaterThan(now()->subDay()))->toBeTrue()
+            ->and($item['round'])->not->toBeNull();
+    }
+    expect($live['pending_overdue'])->toBe([]);
+});
+
+it('S07-TC-243 el listado trae el contador por estado de la vista (sin el filtro de estado) y el código de la especialidad', function () {
+    Sprint04::sentRequest();
+    Sprint04::sentRequest();
+    Sprint04::sentRequest(['status' => 'expired']);
+    Sprint04::sentRequest(['status' => 'assigned']);
+    Sanctum::actingAs($this->admin);
+
+    $data = $this->getJson('/api/v1/admin/requests?status=sent')->assertOk()->json('data');
+
+    expect($data['total'])->toBe(2)
+        ->and($data['status_counts'])->toMatchArray(['sent' => 2, 'expired' => 1, 'assigned' => 1])
+        ->and($data['items'][0]['specialty_code'])->toBe('computo');
+    $district = Sprint04::district();
+    expect($this->getJson('/api/v1/admin/requests?district_id='.($district + 999))->json('data.status_counts'))->toBe([]);
+});

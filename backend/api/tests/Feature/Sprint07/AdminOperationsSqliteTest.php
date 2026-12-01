@@ -107,3 +107,28 @@ it('S07-TC-229 el tablero sin pendientes vencidos, las alertas con nivel y desem
     $timeline = collect($this->getJson("/api/v1/admin/requests/{$searching->id}")->assertOk()->json('data.timeline'));
     expect($timeline->firstWhere('event_type', 'request.admin_rematched')['reason'])->toBe('Reenvío sintético para la prueba.');
 });
+
+it('S07-TC-242 la puesta al día de las solicitudes antiguas de la demo funciona sobre SQLite [DEF-90, DEF-83]', function () {
+    expect(DB::connection()->getDriverName())->toBe('sqlite');
+    $old = Sprint04::sentRequest(['submitted_at' => now()->subDays(34)]);
+    $recent = Sprint04::sentRequest(['submitted_at' => now()->subHours(3)]);
+    $closedAt = now()->subHours(2)->startOfSecond();
+    $run = DB::table('matching_runs')->insertGetId(['request_id' => $recent->id, 'search_generation' => 1, 'attempt_no' => 1,
+        'run_trigger' => 'submission', 'rule_version_id' => $recent->rule_version_id, 'algorithm_version' => 'test', 'status' => 'completed',
+        'started_at' => now()->subHours(3)]);
+    DB::table('offer_rounds')->insert(['request_id' => $recent->id, 'matching_run_id' => $run, 'search_generation' => 1, 'round_no' => 1,
+        'kind' => 'automatic', 'status' => 'closed', 'opened_at' => now()->subHours(3), 'expires_at' => $closedAt, 'closed_at' => $closedAt]);
+    $pending = Sprint04::sentRequest(['status' => 'pending_availability', 'pending_since' => now()->subDays(3), 'pending_expires_at' => now()->subDays(2)]);
+    $clients = [(int) $old->client_id, (int) $recent->client_id, (int) $pending->client_id];
+
+    $changed = app(Database\Seeders\DemoStaleRequests::class)->settle($clients);
+
+    $status = fn (object $request) => DB::table('service_requests')->where('id', $request->id)->value('status');
+    expect($changed)->toBe(3)
+        ->and($status($old))->toBe('expired')
+        ->and($status($recent))->toBe('pending_availability')
+        ->and(CarbonImmutable::parse(DB::table('service_requests')->where('id', $recent->id)->value('pending_expires_at'), 'UTC')->toDateTimeString())
+            ->toBe(CarbonImmutable::parse($closedAt)->addDay()->toDateTimeString())
+        ->and($status($pending))->toBe('expired')
+        ->and(app(Database\Seeders\DemoStaleRequests::class)->settle($clients))->toBe(0);
+});
