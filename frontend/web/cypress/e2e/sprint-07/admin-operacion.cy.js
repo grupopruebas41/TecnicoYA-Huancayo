@@ -53,7 +53,7 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
     requestOf("Cliente E2E alertas").then((id) => {
       nav().contains("button", "Alertas operativas").click();
       // Revisión del #70: la segunda línea empieza con el número («N.º 12 · Electricidad · Chilca»).
-      cy.contains(".adm-alert", `N.º ${id} ·`).should("contain", "Sin técnico hace").within(() => {
+      cy.contains(".adm-alert", `N.º ${id} ·`).should("contain", "Sin técnico asignado").within(() => {
         cy.get(`button[aria-label="Reenviar la solicitud ${id}"]`).click();
       });
       cy.intercept("POST", `**/api/v1/admin/requests/${id}/rematch`).as("rematch");
@@ -75,10 +75,12 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
     nav().contains("button", "Emparejamiento en vivo").click();
     cy.wait("@live").its("response.statusCode").should("eq", 200);
     cy.get('[role="status"][aria-label="Conexión"]').invoke("text").should("match", /En vivo|Actualiza cada 30 s/);
-    ["Buscando técnico", "En el pendiente de 24 h", "Ofertas vencidas (24 h)"].forEach((title) => cy.contains("h3", title).should("be.visible"));
+    // Segunda revisión del #70: 3 columnas y la franja de vencidas recientes.
+    ["Buscando técnico", "Ofertas abiertas", "Pendiente de 24 h", "Vencidas recientes"].forEach((title) => cy.contains("h3", title).should("be.visible"));
 
     nav().contains("button", "Solicitudes").click();
-    cy.get("label").contains("Estado").parent().find("select").select("Enviada");
+    // Segunda revisión del #70: el estado se elige con chips («Buscando» es «sent»).
+    cy.get('[role="group"][aria-label="Filtrar por estado"]').contains("button", /^Buscando/).click();
     cy.intercept("GET", "**/api/v1/admin/requests/export*").as("csv");
     cy.contains("button", "Exportar CSV").click();
     cy.wait("@csv").then(({ request, response }) => {
@@ -121,16 +123,18 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
     nav().contains("button", "Emparejamiento en vivo").click();
     cy.wait("@live").then(({ response }) => {
       const data = response.body.data;
+      // Segunda revisión del #70: 4 indicadores (lo que busca sin ofertas, las ofertas abiertas, el pendiente y las
+      // vencidas recientes) y tarjetas compactas que son el propio botón, de 90 px o más.
       const open = data.searching.reduce((sum, item) => sum + item.open_offers.length, 0);
+      const waiting = data.searching.filter((item) => item.open_offers.length === 0).length;
       expect(data).to.have.property("pending_overdue");
       cy.get('[role="group"][aria-label="Resumen del emparejamiento"] .adm-kpi').then(($kpis) => {
-        expect([...$kpis].map((kpi) => kpi.textContent)).to.deep.eq([
-          `${data.searching.length}Buscando ahora`, `${open}Ofertas abiertas`, `${data.pending.length}Pendientes de 24 h`]);
+        expect([...$kpis].map((kpi) => kpi.textContent)).to.deep.eq([`${waiting}Buscando técnico`, `${open}Ofertas abiertas`,
+          `${data.pending.length}Pendiente de 24 h`, `${data.expired_offers.length + data.pending_overdue.length}Vencidas recientes`]);
       });
-      cy.contains("h3", "Buscando técnico").find(".adm-live-count").should("have.text", String(data.searching.length));
-      if (data.searching.length) {
-        cy.get(".adm-live-card[data-urgency]").first().find("button").should("have.class", "adm-btn-secondary")
-          .invoke("outerHeight").should("be.gte", 44);
+      cy.contains("h3", "Buscando técnico").find(".adm-live-count").should("have.text", String(waiting));
+      if (data.searching.length + data.pending.length) {
+        cy.get("button.adm-live-card[data-urgency]").first().invoke("outerHeight").should("be.gte", 90);
       }
     });
     cy.contains("Vence en 0 min").should("not.exist");
@@ -139,11 +143,11 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
   it("S07-TC-239 las alertas van agrupadas con nivel y tiempos legibles, y el contador del menú queda en la línea del texto", () => {
     login("admin");
     nav().contains("button", "Alertas operativas").click();
+    // Segunda revisión del #70: el filtro son las tarjetas de resumen por tipo (sin «Todas»: un segundo clic lo quita).
     cy.get('[role="group"][aria-label="Filtrar alertas"]').within(() => {
-      cy.contains("button", /^Todas \(\d+\)$/).should("have.attr", "aria-pressed", "true");
-      cy.contains("button", /^Sin técnico asignado \(\d+\)$/).click().should("have.attr", "aria-pressed", "true");
+      cy.get('button[aria-label^="Sin técnico ("]').click().should("have.attr", "aria-pressed", "true");
     });
-    cy.get(".adm-alert-group").should("have.length", 1).and("have.attr", "aria-label", "Sin técnico asignado");
+    cy.get(".adm-alert-group").should("have.length", 1).and("have.attr", "aria-label", "Sin técnico");
     cy.get(".adm-alert").each(($alert) => {
       expect($alert.find(".adm-level").text()).to.match(/^(Urgente|Atención)$/);
       expect($alert.text()).not.to.match(/\d{3,} h/);
@@ -156,6 +160,70 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
       expect(badge.left).to.be.gte(label.right - 1);
       expect(badge.top).to.be.lt(label.bottom);
       expect(badge.bottom).to.be.gt(label.top);
+    });
+  });
+
+  // S07-TC-248 a 250 · Segunda revisión del #70: tabla de Solicitudes con filtros compactos, tablero en 3 columnas con
+  // tarjetas clicables y alertas con resumen que filtra y grupos plegables, con la API real.
+  it("S07-TC-248 Solicitudes muestra el total en el título, filtra con chips y rango de fechas, limpia los filtros y abre la fila con un clic", () => {
+    cy.intercept("GET", "**/api/v1/admin/requests?*").as("list");
+    login("admin");
+    nav().contains("button", "Solicitudes").click();
+    cy.wait("@list").then(({ response }) => {
+      cy.contains("h2", `Solicitudes · ${response.body.data.total}`).should("be.visible");
+    });
+    cy.get(".adm-requests-table thead th").first().should(($th) => {
+      expect($th.css("font-weight")).to.eq("600");
+      expect($th.css("white-space")).to.eq("nowrap");
+    });
+    cy.get('[role="group"][aria-label="Filtrar por estado"]').contains("button", /^Vencidas/).click().should("have.attr", "aria-pressed", "true");
+    cy.wait("@list").its("request.url").should("contain", "status=expired");
+    cy.get("label").contains("Fecha de creación").parent().find("select").select("Últimos 7 días");
+    cy.wait("@list").its("request.url").should("contain", "created_from=");
+    cy.contains("button", "Limpiar filtros").should("be.enabled").click();
+    cy.wait("@list").its("request.url").should("not.contain", "status=").and("not.contain", "created_from=");
+    cy.get('[role="group"][aria-label="Filtrar por estado"]').contains("button", /^Todas/).should("have.attr", "aria-pressed", "true");
+    cy.get(".adm-requests-table tbody tr").first().then(($row) => {
+      const id = $row.find(".adm-row-id").text();
+      cy.wrap($row).find('td[data-label="Distrito"]').click();
+      cy.contains("h2", `Solicitud N.º ${id}`).should("be.visible");
+    });
+  });
+
+  it("S07-TC-249 el tablero en vivo va en 3 columnas con la franja de vencidas, filtra por distrito y cada tarjeta abre su solicitud", () => {
+    cy.intercept("GET", "**/api/v1/admin/matching/live").as("live");
+    login("admin");
+    nav().contains("button", "Emparejamiento en vivo").click();
+    cy.wait("@live");
+    ["Buscando técnico", "Ofertas abiertas", "Pendiente de 24 h", "Vencidas recientes"].forEach((name) => cy.get(`section[aria-label="${name}"]`).should("exist"));
+    cy.get('[role="note"]').invoke("text").should("match", /en los próximos 10 min$/);
+    cy.contains("button", "Ver solicitud").should("not.exist");
+    cy.get("label").contains("Distrito").parent().find("select").find("option").then(($options) => {
+      const districts = [...$options].map((option) => option.value).filter(Boolean);
+      expect(districts, "distritos con solicitudes que buscan o esperan").to.include("Chilca");
+      cy.get("label").contains("Distrito").parent().find("select").select("Chilca");
+      cy.get("button.adm-live-card").each(($card) => expect($card.text()).to.contain("Chilca"));
+      cy.get("button.adm-live-card").first().then(($card) => {
+        const id = $card.attr("aria-label").replace("Ver la solicitud ", "");
+        cy.wrap($card).click();
+        cy.contains("h2", `Solicitud N.º ${id}`).should("be.visible");
+      });
+    });
+  });
+
+  it("S07-TC-250 las alertas tienen 4 tarjetas de resumen, grupos que se pliegan y acciones con su ícono", () => {
+    login("admin");
+    nav().contains("button", "Alertas operativas").click();
+    cy.get('[role="group"][aria-label="Filtrar alertas"] button').should("have.length", 4).then(($cards) => {
+      expect([...$cards].map((card) => card.getAttribute("aria-label").replace(/ \(\d+\)$/, ""))).to.deep.eq(
+        ["Sin técnico", "Rondas vencidas", "Sensores con falla", "Desempeño bajo"]);
+    });
+    cy.get('section[aria-label="Sin técnico"]').within(() => {
+      cy.get('button[aria-label^="Reenviar la solicitud"]').first().find('svg[data-icon="bolt"]').should("exist");
+      cy.get("button[aria-expanded]").should("have.attr", "aria-expanded", "true").click().should("have.attr", "aria-expanded", "false");
+      cy.get(".adm-alert").should("not.be.visible");
+      cy.get("button[aria-expanded]").click();
+      cy.get(".adm-alert").first().should("be.visible");
     });
   });
 });
