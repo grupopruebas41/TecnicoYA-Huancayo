@@ -111,6 +111,10 @@ final class DemoSeeder extends Seeder
             // siembras anteriores), con los clientes rotulados @example.test de la demo.
             app(DemoTimeline::class)->backfill(DB::table('client_profiles as c')->join('users as u', 'u.id', '=', 'c.user_id')
                 ->where('u.email', 'like', 'demo-%@example.test')->pluck('c.id')->map(fn ($id) => (int) $id)->all());
+            // DEF-90: lo que «busca» o espera más de lo que permiten las reglas (base local sin worker ni programador) se pone
+            // al día como lo haría el flujo real, en todas las cuentas sintéticas @example.test. Va después de la línea de tiempo.
+            app(DemoStaleRequests::class)->settle(DB::table('client_profiles as c')->join('users as u', 'u.id', '=', 'c.user_id')
+                ->where('u.email', 'like', '%@example.test')->pluck('c.id')->map(fn ($id) => (int) $id)->all());
         });
     }
 

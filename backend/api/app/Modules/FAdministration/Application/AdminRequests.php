@@ -24,7 +24,13 @@ final class AdminRequests
         $total = (clone $query)->count();
         $rows = $query->orderByDesc('s.created_at')->orderByDesc('s.id')->offset(($page - 1) * $perPage)->limit($perPage)->get();
 
-        return ['items' => $rows->map(fn (object $row) => $this->present($row))->all(), 'page' => $page, 'per_page' => $perPage, 'total' => $total];
+        // Segunda revisión del #70: cuántas hay por estado con los demás filtros (los chips de estado muestran su contador).
+        $counts = $this->filtered(array_diff_key($filters, ['status' => true]))->reorder()
+            ->select(['s.status', DB::raw('COUNT(DISTINCT s.id) as total')])->groupBy('s.status')->pluck('total', 'status')
+            ->map(fn ($total) => (int) $total)->all();
+
+        return ['items' => $rows->map(fn (object $row) => $this->present($row))->all(), 'page' => $page, 'per_page' => $perPage, 'total' => $total,
+            'status_counts' => $counts];
     }
 
     /** Filas de la vista filtrada para el CSV, de la más nueva a la más antigua, hasta EXPORT_LIMIT + 1 (para saber si se cortó). */
@@ -121,14 +127,15 @@ final class AdminRequests
             ->join('client_profiles as cp', 'cp.id', '=', 's.client_id')->join('users as cu', 'cu.id', '=', 'cp.user_id')
             ->leftJoin('participations as p', fn ($join) => $join->on('p.request_id', '=', 's.id')->where('p.status', '!=', 'cancelled'))
             ->leftJoin('technician_profiles as tp', 'tp.id', '=', 'p.technician_id')
-            ->select(['s.id', 's.status', 's.created_at', 's.submitted_at', 'sc.name as subcategory', 'sp.name as specialty', 'd.name as district',
+            ->select(['s.id', 's.status', 's.created_at', 's.submitted_at', 'sc.name as subcategory', 'sp.name as specialty', 'sp.code as specialty_code', 'd.name as district',
                 'cu.id as client_user_id', 'cu.name as client_name', 'tp.id as technician_id', 'tp.display_name as technician_name']);
     }
 
     private function present(object $row): array
     {
         return [
-            'id' => (int) $row->id, 'status' => $row->status, 'specialty' => $row->specialty, 'subcategory' => $row->subcategory,
+            'id' => (int) $row->id, 'status' => $row->status, 'specialty' => $row->specialty, 'specialty_code' => $row->specialty_code,
+            'subcategory' => $row->subcategory,
             'district' => $row->district, 'client' => $row->client_name,
             'technician' => $row->technician_id === null ? null : ['id' => (int) $row->technician_id, 'name' => $row->technician_name],
             'created_at' => Carbon::parse($row->created_at)->toISOString(),
