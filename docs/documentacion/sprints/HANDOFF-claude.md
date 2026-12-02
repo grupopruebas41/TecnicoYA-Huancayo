@@ -2,6 +2,72 @@
 
 Archivo de relevo de Claude Code (regla 12 de AGENTS.md). La entrada más reciente va primero. Al empezar, leer también [HANDOFF-codex.md](HANDOFF-codex.md).
 
+## 2026-12-01 · #71 integrado y main traído al #70
+
+- **#71:** «CI / backend» fallaba en `composer audit`, con 5 avisos de Symfony. Se llevó DEF-89 con cherry-pick (`5354957`); Pimentel lo integró (`5883d4b`).
+- **#70:** se trajo `main` con merge (`aa22c4a`):
+  - `composer.lock` igual al de `main`, con las versiones parcheadas;
+  - `composer audit --locked` sin avisos;
+  - en `REGISTRO-DEFECTOS.csv`, una fila por defecto de DEF-82 a DEF-90.
+- **DEF-82:** se le agregó la falla de S04-TC-087 en la run `46780861617` (401 en `/me` al cambiar de cuenta), también en `DEUDA-TECNICA.md`. Se corrige en la fase de cierre; no hay DEF nuevo.
+- **DEF-91:** el e2e-cierre del #70 (run `46798904913`) falló en S07-TC-239, que leía el contador del menú con `.then()` antes de que llegara `GET /admin/dashboard`.
+  - Se corrigió en `11d5eab` con `.should()`.
+  - También en S07-TC-238, 248 y 249, que leían el DOM una sola vez tras una respuesta de la API.
+
+## 2026-12-01 · Segunda revisión del #70 y D-125 (Chrome 157)
+
+- **PR #71** (`feature/pimentel/e2e-cierre/s07`, desde `main`):
+  - `e2e-cierre` usa Chrome 157 con `browser-actions/setup-chrome` (por SHA);
+  - D-125 registrada;
+  - su propio e2e-cierre (run `46762760364`) dio los 6 sprints en verde.
+- **#70, segunda revisión:**
+  - DEF-90: `DemoStaleRequests` pone al día lo que busca hace semanas;
+  - `status_counts` y `specialty_code` en el listado;
+  - rediseño de la tabla y de los filtros de Solicitudes, del tablero en 3 columnas y de las alertas con resumen y grupos.
+- **Commits:** de `b25a3fe` a `02d20af`, más los de docs y Cypress.
+- **Pruebas:**
+  - Pest: S07-TC-241 a 243, con 146 de 146 en las suites afectadas;
+  - Vitest: S07-TC-244 a 247, y 568 de 570 en la completa (las 2 restantes son vencimientos por tiempo que solos pasan);
+  - Cypress: S07-TC-248 a 250 y las adaptadas.
+- **Pendiente:**
+  - e2e-cierre del #70 con Chrome 157, cuando se integre el #71 y se traiga `main`;
+  - después del cierre del S7, revisar una versión de Cypress compatible con Chrome 158 (D-125).
+- **Fase A4:** empieza en S07-TC-251.
+- **Local:** Docker Desktop está en `%LOCALAPPDATA%ProgramsDockerDesktop`; tras reiniciar el equipo hay que iniciarlo antes de Pest.
+
+## 2026-11-25 · Revisión del #70 (Fase A3)
+
+- **Rama:** la misma, `feature/pimentel/admin/a3-operacion`.
+- **Commits:** de `4885aed` a `231310e`; los detalles están en el avance.
+- **Hecho:**
+  - DEF-85: `DemoTimeline` arma la línea de tiempo de la demo y de la siembra E2E; la demo con rondas vencidas queda en el pendiente;
+  - DEF-86: `pending_overdue` en el tablero;
+  - DEF-87: contador del menú con `has-count`;
+  - DEF-88: la ventana de vencidas usa `expires_at`;
+  - `action_reasons` y el motivo de la intervención en la línea de tiempo;
+  - alertas con `level`, servicio, rondas y `low_performance` (`LowPerformance` compartido con las tareas del Inicio);
+  - rediseño del detalle, el tablero y las alertas.
+- **Pruebas:**
+  - Pest de Sprint07: 114 de 114, más S07-TC-240;
+  - Vitest: 566 de 566, con lint y build correctos;
+  - e2e-cierre `45530305843`: S07 sin fallos; S01-TC-077 falló por la cookie de sesión y se repite sola en `46751348131`.
+- **Lección:**
+  - toda solicitud de la demo necesita sus `request_events` y un estado que el barrido pueda avanzar;
+  - las ventanas de tiempo van sobre la fecha del hecho, no sobre `updated_at`.
+- **2026-12-01, DEF-89 (`ee1dece`):** avisos de Symfony del 2026-11-25 en producción. Actualización puntual sin `-W` de http-kernel, http-foundation, routing y mailer; CI del PR en verde.
+- **Bloqueo del e2e-cierre (decisión pendiente):** el runner pasó de Chrome 157 a Chrome 158 y Cypress 16.1.1 se cae al conectarse, con «* is not a valid URL», antes de la primera prueba. Pasa en la rama, en `main` (run `46751860627`) y en local. S07 pasó con Chrome 157 (run `45530305843`).
+  - Opción A (recomendada): fijar Chrome 157 en `e2e-cierre.yml` con `browser-actions/setup-chrome`.
+  - Opción B: correr con Electron.
+
+## 2026-11-25 · Fase A3 del panel del administrador (Operación)
+
+- **Rama:** `feature/pimentel/admin/a3-operacion`.
+- **Commits:** `2c07a38` y `19cdf9f` (Pest rojo y backend), `6e76f08` y `605da32` (Vitest rojo y frontend), `89c8613` (Cypress), `929da5e` (DEF-81), `2f70c54` y `dd04618` (DEF-84), `ba3cce7` (docs), `08f1093` (señal en `AdminMatchingSignal`).
+- **Hecho:** detalle completo, cancelar y reenviar (D-116 y D-120) con motivo, versión, clave, auditoría y avisos; CSV de la vista filtrada; Emparejamiento en vivo (canal `admin.matching` o cada 30 s); Alertas operativas priorizadas (D-118); demo y siembra E2E.
+- **Pruebas:** Pest completa 572/573 antes de `08f1093` (S04-TC-068, corregida en el código); grupo `sqlite` 7/7; e2e-cierre `45485928414` todo verde salvo S04-TC-088 (DEF-82, 419), y S04 sola `45486976649` 18/18.
+- **Lección:** las señales nuevas por Reverb van en su propio evento; `OutboxBroadcast` es una difusión por fila.
+- **Pendiente:** DEF-82 (propuesta en el registro), distancias de D-124. La Fase A4 empieza en S07-TC-225.
+
 ## 2026-11-25 · Revisión del #69: «Actividad reciente» como línea de tiempo
 
 - **Rama:** la misma. Pedido de Pimentel antes de integrar el #69.
