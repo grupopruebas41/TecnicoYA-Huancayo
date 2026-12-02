@@ -10,6 +10,9 @@ Archivo de relevo de Claude Code (regla 12 de AGENTS.md). La entrada más recien
   - `composer audit --locked` sin avisos;
   - en `REGISTRO-DEFECTOS.csv`, una fila por defecto de DEF-82 a DEF-90.
 - **DEF-82:** se le agregó la falla de S04-TC-087 en la run `46780861617` (401 en `/me` al cambiar de cuenta), también en `DEUDA-TECNICA.md`. Se corrige en la fase de cierre; no hay DEF nuevo.
+- **DEF-91:** el e2e-cierre del #70 (run `46798904913`) falló en S07-TC-239, que leía el contador del menú con `.then()` antes de que llegara `GET /admin/dashboard`.
+  - Se corrigió en `11d5eab` con `.should()`.
+  - También en S07-TC-238, 248 y 249, que leían el DOM una sola vez tras una respuesta de la API.
 
 ## 2026-12-01 · Segunda revisión del #70 y D-125 (Chrome 157)
 
