@@ -137,6 +137,8 @@ Las cifras de pruebas son **estimaciones**. Los IDs se asignan en orden desde S0
 
 ### Fase A4 · Personas
 
+- **Hecho (2026-12-01):** todo lo de abajo, con D-126 (métricas de Desempeño) y D-127 (teléfono enmascarado, sin dirección ni datos de discapacidad), DEF-92 y DEF-93. Pruebas: Pest S07-TC-251 a 269 (266 a 268 en el grupo `sqlite`), Vitest S07-TC-270 a 279 y Cypress S07-TC-280 a 282. La vista previa del PDF va en un marco sin `sandbox`, con una URL `blob:` local, porque Chrome no muestra PDF en marcos con `sandbox`; el servidor igual responde con `Content-Security-Policy: sandbox` si se abre la ruta directa. Desempeño usa el permiso `technicians.verify`. La Fase A5 empieza en S07-TC-283.
+
 - **Rama:** `feature/pimentel/admin/a4-personas`.
 - **Usuarios:**
   - `GET /admin/users` admite el filtro `plan`;

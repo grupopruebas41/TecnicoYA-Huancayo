@@ -514,3 +514,27 @@ Todo es aditivo y funciona igual sobre MySQL y SQLite (grupo `sqlite`, S07-TC-22
 
   Cada paso deja su evento en la línea de tiempo.
 
+## 15. Cambios de la versión 1.11 (2026-12-01): panel del administrador, Fase A4 (Personas)
+
+### 15.1 Usuarios (`users.manage`)
+
+- **`GET /admin/users` [cambia, aditivo]:**
+  - filtros nuevos `plan` (`free` o `premium`; solo clientes; sin valor guardado cuenta como Free), `sort` (`name` o `created_at`) y `dir` (`asc` o `desc`);
+  - `role_counts`: `{client, technician, admin}` con todos los filtros menos el de rol;
+  - cada fila suma `plan` (null si no es cliente).
+- **D-127 [cambia]:** el listado, el detalle y las respuestas de las acciones ya no traen `phone`, sino `phone_masked` («••• ••• 321» o null). El detalle ya no trae `client.reference_address`. Ninguna respuesta de Usuarios trae `accessibility_prefs` ni datos de salud o discapacidad (Ley 29733).
+- **`POST /admin/users/{id}/phone-reveal` [nuevo]:** `{phone}` con `Cache-Control: no-store`; audita `user.phone_revealed` (si hay teléfono).
+- **Pestañas [nuevas], paginadas con `page` y `per_page` (hasta 50; 10 por defecto), `{items, page, per_page, total}`:**
+  - `GET /admin/users/{id}/activity`: lo que hizo la propia cuenta (`action`, `occurred_at`);
+  - `GET /admin/users/{id}/requests`: solicitudes del cliente (`id`, `status`, `subcategory`, `district`, `created_at`); 422 `USER_NOT_CLIENT`;
+  - `GET /admin/users/{id}/offers`: ofertas del técnico (`id`, `request_id`, `status`, `subcategory`, `district`, `available_at`, `responded_at`, `response_minutes`); 422 `USER_NOT_TECHNICIAN`;
+  - `GET /admin/users/{id}/audit`: lo hecho sobre la cuenta y su perfil de técnico (`action`, `reason`, `actor`, `occurred_at`).
+
+### 15.2 Verificación y desempeño (`technicians.verify`)
+
+- **`GET /admin/technicians?tab=pending|observed|approved` [nuevo parámetro]:** `{items, tab_counts}`. Por revisar y Observados, de la espera más larga a la más corta (`waiting_since`: último `technician.verification_requested` o última observación); Aprobados incluye a los suspendidos. Cada fila: `id`, `user_id`, `display_name`, `status`, `verification_status`, `experience_years`, `district`, `documents_count`, `waiting_since`, `last_review_reason`, `version`. Sin `tab`, `?status=` responde la lista simple del contrato S2.
+- **`GET /admin/technicians/{id}` [cambia, aditivo]:** cada documento suma `mime_type`, `byte_size` y `preview_url`.
+- **`GET /admin/technicians/{id}/documents/{document}/preview` [nuevo]:** streaming autorizado, `Content-Disposition: inline`, `Content-Security-Policy: sandbox; default-src 'none'…`, `X-Content-Type-Options: nosniff` y `Cache-Control: no-store`; audita `technician.document_viewed`. 404 si el documento es de otro técnico, no existe, está retirado o no es imagen o PDF. La pantalla lo pide con la sesión y lo muestra con una URL local (`blob:`): imágenes en `<img>` y PDF en un marco.
+- **`POST /admin/technicians/{id}/reviews` [cambia]:** la nota (`reason`) va de 10 a 500 caracteres (antes, de 5 a 2000).
+- **`GET /admin/technicians/performance` [nuevo] (D-126):** `?sort=name|acceptance|response|expired|cancellations|completed&dir=&alert=1`. Responde `{days: 30, thresholds, items, generated_at}`; cada fila: `technician_id`, `user_id`, `name`, `status`, `offers`, `accepted`, `acceptance_percent`, `avg_response_minutes`, `expired`, `cancellations` (solo informativa), `completed`, `alert` y `alert_reasons` (`acceptance`, `expired`). Sin ofertas, las métricas van en null.
+
