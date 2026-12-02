@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Support\Sprint01;
 use Tests\Support\Sprint02;
 use Tests\Support\Sprint04;
 
@@ -22,6 +23,8 @@ const S07A4_SECRET = 'discapacidad visual severa (dato sintético que nunca debe
 
 beforeEach(function () {
     Sprint04::boot($this);
+    // Después de la versión 4 de las reglas (D-121, 2026-11-24), que trae los umbrales de D-118.
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 15:00:00', 'UTC'));
     Storage::fake('local');
     $this->admin = Sprint02::admin();
 });
@@ -366,6 +369,7 @@ it('S07-TC-265 cliente, técnico y administradores sin el permiso reciben 403 en
         ['GET', '/api/v1/admin/technicians/performance']];
     $noUsers = s07a4Without('users.manage');
     foreach ([$client, Sprint04::technician()->user, $noUsers] as $actor) {
+        Sprint01::forgetSession();
         $this->actingAs($actor);
         foreach ($users as [$method, $url]) {
             $this->json($method, $url)->assertForbidden();
@@ -373,6 +377,7 @@ it('S07-TC-265 cliente, técnico y administradores sin el permiso reciben 403 en
     }
     $noVerify = s07a4Without('technicians.verify');
     foreach ([$client, $noVerify] as $actor) {
+        Sprint01::forgetSession();
         $this->actingAs($actor);
         foreach ($verify as [$method, $url]) {
             $this->json($method, $url)->assertForbidden();

@@ -64,11 +64,11 @@ it('S07-TC-266 Usuarios filtra por plan, ordena, cuenta por rol y responde sus p
     $this->actingAs($admin = Sprint02::admin());
 
     $list = $this->getJson('/api/v1/admin/users?role=client&sort=name&dir=asc')->assertOk()->json('data');
-    expect(array_column($list['items'], 'name'))->toBe(['Adela', 'Zoila'])
+    expect(array_column($list['items'], 'name'))->toBe(['Adela', 'Usuario de prueba', 'Zoila']) // el tercero es el cliente de la oferta
         ->and($list['items'][0]['phone_masked'])->toBe('••• ••• 321')
-        ->and($list['role_counts'])->toMatchArray(['client' => 2, 'technician' => 1, 'admin' => 1]);
+        ->and($list['role_counts'])->toMatchArray(['client' => 3, 'technician' => 1, 'admin' => 1]);
     expect($this->getJson('/api/v1/admin/users?plan=premium')->json('data.items.*.name'))->toBe(['Zoila']);
-    $zoila = $list['items'][1]['id'];
+    $zoila = $list['items'][2]['id'];
     $this->postJson("/api/v1/admin/users/$zoila/phone-reveal")->assertOk()->assertJsonPath('data.phone', '987654321');
     expect($this->getJson("/api/v1/admin/users/$zoila/audit")->json('data.items.0.action'))->toBe('user.phone_revealed')
         ->and($this->getJson("/api/v1/admin/users/{$technician->user_id}/offers")->json('data.items.0'))->toMatchArray(['status' => 'accepted', 'response_minutes' => 4])

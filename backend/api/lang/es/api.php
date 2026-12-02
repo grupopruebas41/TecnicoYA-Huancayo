@@ -112,6 +112,9 @@ return [
     'premium_only' => 'Esta función es del plan Premium. Pídele al equipo de TécnicoYa que lo active en tu cuenta.',
     'plan_invalid' => 'El plan debe ser Free o Premium.',
     'plan_client_only' => 'Solo las cuentas de cliente tienen plan.',
+    // Fase A4: pestañas del detalle del usuario.
+    'user_not_client' => 'Solo las cuentas de cliente tienen solicitudes.',
+    'user_not_technician' => 'Solo las cuentas de técnico tienen ofertas.',
     'plan_unchanged' => 'La cuenta ya tiene ese plan.',
     'equipment_limit' => 'Puedes registrar hasta 20 equipos.',
     'equipment_name' => 'El nombre del equipo debe tener de 2 a 60 caracteres.',

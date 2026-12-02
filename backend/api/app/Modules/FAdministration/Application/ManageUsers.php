@@ -30,24 +30,42 @@ final class ManageUsers
 
     public function __construct(private readonly AuditTrail $audit, private readonly RegisterAccount $register) {}
 
+    /** Orden del listado (Fase A4): columna => expresión. */
+    public const SORTS = ['name' => 'u.name', 'created_at' => 'u.created_at'];
+
     public function list(array $filters): array
     {
         $page = max(1, (int) ($filters['page'] ?? 1));
         $perPage = (int) ($filters['per_page'] ?? 20);
+        // Fase A4: contadores por rol con todos los filtros menos el de rol (los chips muestran cuántos hay en cada uno).
+        $counts = $this->filtered($filters)->groupBy('r.code')->select(['r.code', DB::raw('COUNT(*) as total')])->pluck('total', 'code');
+        $query = $this->filtered($filters)->when($filters['role'] ?? null, fn (Builder $q, string $role) => $q->where('r.code', $role));
+        $total = (clone $query)->count();
+        $sort = $filters['sort'] ?? 'created_at';
+        $direction = $filters['dir'] ?? ($sort === 'name' ? 'asc' : 'desc');
+        $rows = $query->orderBy(self::SORTS[$sort], $direction)->orderBy('u.id', $direction)->offset(($page - 1) * $perPage)->limit($perPage)->get();
+
+        return ['items' => $rows->map(fn (object $row) => $this->present($row))->all(), 'page' => $page, 'per_page' => $perPage, 'total' => $total,
+            'role_counts' => collect(self::ROLES)->mapWithKeys(fn (string $role) => [$role => (int) ($counts[$role] ?? 0)])->all()];
+    }
+
+    /** Búsqueda, estado, plan, distrito y fechas; el rol se aplica aparte para poder contar por rol. */
+    private function filtered(array $filters): Builder
+    {
         $query = $this->base();
         if (($filters['q'] ?? '') !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_strtolower(trim($filters['q']))).'%';
             $query->where(fn (Builder $q) => $q->whereRaw('LOWER(u.name) LIKE ?', [$like])->orWhereRaw('LOWER(u.email) LIKE ?', [$like]));
         }
-        $query->when($filters['role'] ?? null, fn (Builder $q, string $role) => $q->where('r.code', $role));
         $this->filterStatus($query, $filters['status'] ?? null);
+        // Fase A4: el plan solo existe para clientes; sin valor guardado cuenta como Free.
+        $query->when($filters['plan'] ?? null, fn (Builder $q, string $plan) => $q->whereNotNull('cp.id')
+            ->where(fn (Builder $q) => $plan === 'free' ? $q->where('cp.plan', 'free')->orWhereNull('cp.plan') : $q->where('cp.plan', $plan)));
         $query->when($filters['district_id'] ?? null, fn (Builder $q, $district) => $q->whereRaw('COALESCE(cp.district_id, tp.base_district_id) = ?', [(int) $district]));
         $query->when($filters['created_from'] ?? null, fn (Builder $q, string $from) => $q->where('u.created_at', '>=', Carbon::parse($from)->startOfDay()));
         $query->when($filters['created_to'] ?? null, fn (Builder $q, string $to) => $q->where('u.created_at', '<=', Carbon::parse($to)->endOfDay()));
-        $total = (clone $query)->count();
-        $rows = $query->orderByDesc('u.created_at')->orderByDesc('u.id')->offset(($page - 1) * $perPage)->limit($perPage)->get();
 
-        return ['items' => $rows->map(fn (object $row) => $this->present($row))->all(), 'page' => $page, 'per_page' => $perPage, 'total' => $total];
+        return $query;
     }
 
     public function detail(int $id): array
@@ -69,8 +87,9 @@ final class ManageUsers
 
         return [
             'user' => $this->present($row),
+            // D-127: sin la dirección de referencia (queda el distrito del usuario).
             'client' => $client ? ['client_type' => $client->client_type, 'business_name' => $client->business_name,
-                'reference_address' => $client->default_address, 'plan' => $client->plan ?? 'free', 'plan_since' => $client->plan_since] : null,
+                'plan' => $client->plan ?? 'free', 'plan_since' => $client->plan_since] : null,
             'technician' => $technician ? ['id' => (int) $technician->id, 'status' => $technician->status,
                 'verification_status' => $technician->verification_status, 'experience_years' => (int) $technician->experience_years] : null,
             'requests' => $requests->map(fn (object $r) => ['id' => (int) $r->id, 'status' => $r->status, 'subcategory' => $r->subcategory,
@@ -288,7 +307,8 @@ final class ManageUsers
             ->leftJoin('client_profiles as cp', 'cp.user_id', '=', 'u.id')->leftJoin('technician_profiles as tp', 'tp.user_id', '=', 'u.id')
             ->leftJoin('districts as d', 'd.id', '=', DB::raw('COALESCE(cp.district_id, tp.base_district_id)'))
             ->select(['u.id', 'u.name', 'u.given_names', 'u.family_names', 'u.email', 'u.phone', 'u.is_active', 'u.invited_at', 'u.activated_at',
-                'u.anonymized_at', 'u.created_at', 'u.version', 'r.code as role', 'd.id as district_id', 'd.name as district_name']);
+                'u.anonymized_at', 'u.created_at', 'u.version', 'r.code as role', 'd.id as district_id', 'd.name as district_name',
+                'cp.id as client_profile_id', 'cp.plan as plan']);
     }
 
     private function filterStatus(Builder $query, ?string $status): void
@@ -312,10 +332,18 @@ final class ManageUsers
     {
         return [
             'id' => (int) $row->id, 'name' => $row->name, 'given_names' => $row->given_names, 'family_names' => $row->family_names,
-            'email' => $row->email, 'phone' => $row->phone, 'role' => $row->role, 'status' => $this->status($row),
+            // D-127: el teléfono sale enmascarado; el completo solo con «Mostrar» (UserHistory::revealPhone, auditado).
+            'email' => $row->email, 'phone_masked' => self::mask($row->phone), 'role' => $row->role, 'status' => $this->status($row),
+            'plan' => $row->client_profile_id === null ? null : ($row->plan ?? 'free'),
             'district' => $row->district_id === null ? null : ['id' => (int) $row->district_id, 'name' => $row->district_name],
             'created_at' => Carbon::parse($row->created_at)->toISOString(), 'version' => (int) $row->version,
         ];
+    }
+
+    /** D-127: «••• ••• 321» (solo los 3 últimos dígitos), o null sin teléfono. */
+    public static function mask(?string $phone): ?string
+    {
+        return $phone === null || $phone === '' ? null : '••• ••• '.mb_substr($phone, -3);
     }
 
     /** Prioridad: anonimizado, bloqueado, pendiente de activación y activo. */

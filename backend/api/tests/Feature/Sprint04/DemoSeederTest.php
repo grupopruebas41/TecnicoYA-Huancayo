@@ -78,9 +78,10 @@ it('S04-TC-139 DemoSeeder solo en desarrollo, con contraseña por variable, foto
         ->and($accounts->where('email', '!=', 'admin-previo@example.test')->every(fn (User $user) => Hash::check($password, $user->password)))->toBeTrue()
         ->and(DB::table('users')->where('password', $password)->exists())->toBeFalse()
         // Cuentas de la exposición (2026-11-23): demo-expo-tecnico suma un cuarto técnico verificado. Fase A2 del panel del
-        // administrador (2026-11-25): demo-tecnico-ocupado, el del desempeño bajo del Inicio, suma el quinto.
-        ->and(DB::table('technician_profiles')->where('verification_status', 'approved')->whereNotNull('base_district_id')->count())->toBe(5)
-        ->and(DB::table('technician_profiles')->where('verification_status', 'pending')->count())->toBe(1);
+        // administrador (2026-11-25): demo-tecnico-ocupado, el del desempeño bajo del Inicio, suma el quinto. Fase A4
+        // (2026-12-01): demo-tecnico-bajo suma el sexto aprobado y la bandeja de Verificación, dos por revisar más (DemoPeople).
+        ->and(DB::table('technician_profiles')->where('verification_status', 'approved')->whereNotNull('base_district_id')->count())->toBe(6)
+        ->and(DB::table('technician_profiles')->where('verification_status', 'pending')->count())->toBe(3);
 
     expect(DB::table('subcategories')->whereNull('carousel_media_id')->count())->toBe(0)
         ->and(DB::table('subcategories')->where('code', 'computo-redes')->value('carousel_media_id'))->toBe($chosen);

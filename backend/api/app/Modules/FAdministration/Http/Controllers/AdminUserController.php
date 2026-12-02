@@ -3,6 +3,7 @@
 namespace App\Modules\FAdministration\Http\Controllers;
 
 use App\Modules\FAdministration\Application\ManageUsers;
+use App\Modules\FAdministration\Application\UserHistory;
 use App\Modules\FAdministration\Http\Requests\AdminCreateUserRequest;
 use App\Modules\FAdministration\Http\Requests\AdminUpdateUserRequest;
 use App\Shared\Http\ApiResponse;
@@ -24,11 +25,43 @@ final class AdminUserController
             'district_id' => ['nullable', 'integer', 'min:1'],
             'created_from' => ['nullable', 'date_format:Y-m-d'],
             'created_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:created_from'],
+            // Fase A4: plan del cliente y orden.
+            'plan' => ['nullable', Rule::in(['free', 'premium'])],
+            'sort' => ['nullable', Rule::in(array_keys(ManageUsers::SORTS))],
+            'dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
         return ApiResponse::data($this->users->list($filters));
+    }
+
+    /** Fase A4: pestañas del detalle, paginadas. */
+    public function activity(Request $request, int $user, UserHistory $history): JsonResponse
+    {
+        return ApiResponse::data($history->activity($user, $this->page($request)));
+    }
+
+    public function requests(Request $request, int $user, UserHistory $history): JsonResponse
+    {
+        return ApiResponse::data($history->requests($user, $this->page($request)));
+    }
+
+    public function offers(Request $request, int $user, UserHistory $history): JsonResponse
+    {
+        return ApiResponse::data($history->offers($user, $this->page($request)));
+    }
+
+    public function audit(Request $request, int $user, UserHistory $history): JsonResponse
+    {
+        return ApiResponse::data($history->audit($user, $this->page($request)));
+    }
+
+    /** D-127: el teléfono completo, auditado y sin caché. */
+    public function revealPhone(Request $request, int $user, UserHistory $history): JsonResponse
+    {
+        return ApiResponse::data($history->revealPhone($request->user(), $user))
+            ->header('Cache-Control', 'no-store, private')->header('Pragma', 'no-cache');
     }
 
     public function show(int $user): JsonResponse
@@ -90,6 +123,11 @@ final class AdminUserController
         ], ['confirmation.in' => __('api.user_delete_confirmation'), 'confirmation.required' => __('api.user_delete_confirmation')]);
 
         return ApiResponse::data($this->users->anonymize($request->user(), $user, $data));
+    }
+
+    private function page(Request $request): array
+    {
+        return $request->validate(['page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:50']]);
     }
 
     private function motive(Request $request): array

@@ -107,6 +107,7 @@ final class DemoSeeder extends Seeder
             }
             $this->expo($password);
             $this->adminOperations($admin->id, $password);
+            $this->people($admin->id, $password);
             // DEF-85: línea de tiempo de todas las solicitudes de demostración que todavía no la tengan (también las de
             // siembras anteriores), con los clientes rotulados @example.test de la demo.
             app(DemoTimeline::class)->backfill(DB::table('client_profiles as c')->join('users as u', 'u.id', '=', 'c.user_id')
@@ -312,6 +313,33 @@ final class DemoSeeder extends Seeder
         $other = (int) DB::table('technician_profiles as t')->join('users as u', 'u.id', '=', 't.user_id')
             ->where('u.email', 'demo-tecnico-electricidad@example.test')->value('t.id');
         app(DemoAdminOperations::class)->run($adminId, (int) DB::table('client_profiles')->where('user_id', $client->id)->value('id'), $busyId, $other);
+    }
+
+    /**
+     * Fase A4 del panel del administrador: técnicos por revisar y observados (DemoPeople::QUEUE), demo-tecnico-bajo
+     * (desempeño bajo) y demo-desempeno, el cliente cuyas solicitudes alimentan el Desempeño de técnicos.
+     */
+    private function people(int $adminId, string $password): void
+    {
+        $queue = [];
+        foreach (DemoPeople::QUEUE as $alias => $data) {
+            $user = $this->account($alias, 'technician', $data['given'], $data['family'], $data['phone'], $password);
+            $this->technician($user, $data, 'pending_verification', $data['verification']);
+            $this->firstVisit($user->id, false);
+            $queue[$alias] = (int) DB::table('technician_profiles')->where('user_id', $user->id)->value('id');
+        }
+        $low = $this->account('demo-tecnico-bajo', 'technician', DemoPeople::LOW['given'], DemoPeople::LOW['family'], DemoPeople::LOW['phone'], $password);
+        $this->technician($low, DemoPeople::LOW, 'active', 'approved');
+        $lowId = (int) DB::table('technician_profiles')->where('user_id', $low->id)->value('id');
+        $this->verificationDocuments($lowId, $low->id, 'approved');
+        $this->firstVisit($low->id, false);
+        $client = $this->account('demo-desempeno', 'client', 'Cliente', 'Desempeño Demo', '900000165', $password);
+        $this->client($client, 'household', 'HUANCAYO');
+        $this->firstVisit($client->id, false);
+        $high = DB::table('technician_profiles as t')->join('users as u', 'u.id', '=', 't.user_id')
+            ->whereIn('u.email', ['demo-tecnico-refrigeracion@example.test', 'demo-tecnico-electricidad@example.test'])->orderBy('t.id')
+            ->pluck('t.id')->map(fn ($id) => (int) $id)->all();
+        app(DemoPeople::class)->run($adminId, $queue, (int) DB::table('client_profiles')->where('user_id', $client->id)->value('id'), $high, $lowId);
     }
 
     /** D-101: reseñas de ejemplo, solo en local; no son calificaciones y el panel las rotula como demostración. */
