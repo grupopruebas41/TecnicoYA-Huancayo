@@ -80,6 +80,14 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/web/package-lock.json
+      # D-125: Chrome fijo en la versión 157. Con Chrome 158 (runner de 2026-12-01), Cypress 16.1.1 no logra conectarse
+      # («* is not a valid URL») y la corrida termina antes de la primera prueba. Revisar después del cierre del S7 una
+      # versión de Cypress compatible con Chrome 158 y volver a «stable».
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        id: chrome
+        with:
+          chrome-version: 157
+          install-dependencies: true
       - name: Instalar dependencias del backend
         working-directory: backend/api
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -94,6 +102,9 @@ jobs:
           printf 'APP_ENV=testing\nAPP_DEBUG=false\nCACHE_STORE=array\nSESSION_DRIVER=database\nDB_PASSWORD=ci-ephemeral-only\nTECNICOYA_SLOT=A\n' > .env.testing
       - name: Cypress del Sprint ${{ matrix.sprint }}
         shell: bash
+        env:
+          # D-125: la ruta del Chrome 157 instalado arriba (Cypress acepta la ruta del navegador en --browser).
+          E2E_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
         run: |
           set -o pipefail
           mkdir -p frontend/web/test-results/cypress
