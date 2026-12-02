@@ -1009,3 +1009,12 @@ button.adm-live-card { min-height: 90px; padding: 8px 8px 8px 10px; row-gap: 0; 
   :is(.adm-tabs [role="tab"], .adm-queue-card) { transition: none !important; }
 }
 html[data-motion="reduce"] :is(.adm-tabs [role="tab"], .adm-queue-card) { transition: none !important; }
+/* Visto en las capturas de la Fase A4: la búsqueda y el estado de Usuarios quedaban cortados a 1366 px. */
+.adm-users .adm-filter-controls label { flex-basis: 170px; }
+.adm-users .adm-filter-controls .adm-search { flex: 2 1 280px; }
+/* Visto en las capturas a 390 px: la etiqueta de la señal se estiraba y la franja de alerta tapaba el rótulo de la tarjeta. */
+.adm-responsive td > .adm-status, .adm-signal > .adm-status { justify-self: start; }
+@media (max-width: 760px) {
+  .adm-performance-table tr[data-alert] td:first-child { box-shadow: none; }
+  .adm-performance-table tr[data-alert] { border-left: 4px solid var(--adm-warning-ink); }
+}

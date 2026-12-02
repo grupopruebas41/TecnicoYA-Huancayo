@@ -102,7 +102,7 @@ export default function UsersAdmin({currentUserId, intent}) {
           <span className="adm-search-box"><Icon name="search"/><input type="search" maxLength={120} placeholder="Nombre o correo" value={search}
             onChange={event => setSearch(event.target.value)}/></span>
         </label>
-        <label><span>Estado</span><select {...filter('status')}><option value="">Todos (sin eliminados)</option>
+        <label><span>Estado</span><select {...filter('status')}><option value="">Sin eliminados</option>
           {Object.entries(USER_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label><span>Plan</span><select {...filter('plan')}><option value="">Todos</option><option value="free">Free</option>
           <option value="premium">Premium</option></select></label>
