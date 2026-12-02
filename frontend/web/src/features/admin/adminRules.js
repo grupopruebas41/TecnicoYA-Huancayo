@@ -26,6 +26,14 @@ export const EVENT_LABELS = {
   'catalog.keyword_suggestion_discarded': 'Sugerencia de búsqueda descartada', 'catalog.specialty.created': 'Especialidad creada',
   'catalog.specialty.updated': 'Especialidad editada', 'catalog.subcategory.created': 'Subcategoría creada',
   'catalog.subcategory.updated': 'Subcategoría editada', 'catalog.district.created': 'Distrito creado', 'catalog.district.updated': 'Distrito editado',
+  // Fase A4: actividad de la cuenta y acciones nuevas del detalle del usuario.
+  'auth.login': 'Inicio de sesión', 'auth.logout': 'Cierre de sesión', 'auth.login_failed': 'Intento de inicio de sesión fallido',
+  'auth.password_changed': 'Contraseña cambiada', 'auth.password_reset': 'Contraseña restablecida',
+  'auth.password_reset_requested': 'Pidió restablecer la contraseña', 'auth.sessions_revoked': 'Cerró sus otras sesiones',
+  'user.phone_revealed': 'Teléfono mostrado', 'technician.document_viewed': 'Documento revisado en vista previa',
+  'technician.document.added': 'Documento de verificación subido', 'technician.rate.changed': 'Tarifa cambiada', 'media.retired': 'Archivo retirado',
+  'request.admin_cancelled': 'Solicitud cancelada por el administrador', 'request.admin_rematched': 'Solicitud reenviada al emparejamiento',
+  'requests.exported': 'Solicitudes exportadas',
 };
 export const eventLabel = action => EVENT_LABELS[action] || action;
 
@@ -54,8 +62,8 @@ export function toQuery(filters) {
 }
 
 /** Motivo obligatorio de una acción sensible; la intervención de D-116 pide 10 caracteres o más (Fase A3). */
-export function validateReason(reason, min = 5) {
-  return String(reason || '').trim().length >= min ? {} : {reason: [`Escribe el motivo (al menos ${min} caracteres).`]};
+export function validateReason(reason, min = 5, noun = 'el motivo') {
+  return String(reason || '').trim().length >= min ? {} : {reason: [`Escribe ${noun} (al menos ${min} caracteres).`]};
 }
 
 export const emptyUser = {
@@ -71,7 +79,9 @@ export function validateUser(values, {editing = false} = {}) {
   required('given_names', 'Escribe los nombres.');
   required('family_names', 'Escribe los apellidos.');
   if (!isValidEmail(String(values.email || '').trim())) errors.email = ['Escribe un correo válido.'];
-  if (!PERU_MOBILE.test(String(values.phone || ''))) errors.phone = ['El teléfono debe tener 9 dígitos y empezar en 9.'];
+  // D-127: al editar, el teléfono llega vacío (solo se ve enmascarado); vacío significa «no cambiarlo».
+  const keepPhone = editing && !String(values.phone || '');
+  if (!keepPhone && !PERU_MOBILE.test(String(values.phone || ''))) errors.phone = ['El teléfono debe tener 9 dígitos y empezar en 9.'];
   if (values.account_type === 'client') required('district_id', 'Elige el distrito.');
   if (values.account_type === 'technician' && !editing) {
     required('base_district_id', 'Elige el distrito base.');

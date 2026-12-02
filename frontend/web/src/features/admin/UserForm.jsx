@@ -53,8 +53,9 @@ export default function UserForm({user, profile = null, onCancel, onSaved}) {
   // Cierre S4-S5 (Sonar S2259): la condición es el propio user, no su copia booleana.
   const original = user ? {
     ...emptyUser, account_type: user.role, given_names: user.given_names || '', family_names: user.family_names || '', email: user.email || '',
-    phone: user.phone || '', district_id: user.district?.id ? String(user.district.id) : '',
-    client_type: profile?.client_type || 'household', business_name: profile?.business_name || '', reference_address: profile?.reference_address || '',
+    // D-127: el teléfono y la dirección de referencia no llegan a la pantalla; vacíos significan «no cambiarlos».
+    phone: '', district_id: user.district?.id ? String(user.district.id) : '',
+    client_type: profile?.client_type || 'household', business_name: profile?.business_name || '', reference_address: '',
   } : emptyUser;
   const [values, setValues] = useState(original);
   const [errors, setErrors] = useState({});
@@ -109,7 +110,12 @@ export default function UserForm({user, profile = null, onCancel, onSaved}) {
     </div>
     <div className="admin-row">
       <Field label="Correo" type="email" errors={errors} maxLength={254} autoComplete="off" {...bind('email')}/>
-      <Field label="Teléfono" type="tel" inputMode="numeric" maxLength={9} placeholder="9XXXXXXXX" errors={errors} {...bind('phone')}/>
+      <div>
+        <Field label="Teléfono" type="tel" inputMode="numeric" maxLength={9} placeholder="9XXXXXXXX" errors={errors} {...bind('phone')}
+          {...(editing ? {'aria-describedby': errors.phone ? 'phone-error phone-hint' : 'phone-hint'} : {})}/>
+        {editing && <p id="phone-hint" className="adm-hint">{user.phone_masked
+          ? `Termina en ${user.phone_masked.slice(-3)}. Déjalo vacío para no cambiarlo.` : 'Sin teléfono registrado.'}</p>}
+      </div>
     </div>
     {type === 'client' && <>
       <div className="admin-row">
@@ -117,7 +123,9 @@ export default function UserForm({user, profile = null, onCancel, onSaved}) {
         <Field name="client_type" label="Tipo de cliente" errors={errors}><select {...bind('client_type')}><option value="household">Hogar</option><option value="mype">MYPE</option></select></Field>
       </div>
       {values.client_type === 'mype' && <Field label="Razón social (opcional)" errors={errors} maxLength={180} {...bind('business_name')}/>}
-      <Field label="Dirección de referencia (opcional)" errors={errors} maxLength={255} {...bind('reference_address')}/>
+      <Field label="Dirección de referencia (opcional)" errors={errors} maxLength={255} {...bind('reference_address')}
+        {...(editing ? {'aria-describedby': 'address-hint'} : {})}/>
+      {editing && <p id="address-hint" className="adm-hint">Por privacidad no se muestra la dirección actual. Escribe una nueva solo si quieres reemplazarla.</p>}
     </>}
     {type === 'technician' && (editing
       ? <Field name="district_id" label="Distrito base" errors={errors}><select {...bind('district_id')}>{districtOptions('Elige el distrito base')}</select></Field>

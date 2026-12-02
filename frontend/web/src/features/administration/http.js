@@ -60,6 +60,24 @@ export async function request(path, body, method = body ? 'POST' : 'GET', option
 }
 
 /**
+ * Fase A4 del panel del administrador: pide un archivo con la sesión (streaming autorizado) y lo devuelve como Blob, para
+ * mostrarlo con una URL local (vista previa de un documento) sin enlaces de descarga ni URL reutilizables.
+ */
+export async function fetchBlob(path) {
+  let response;
+  try {
+    response = await fetch(`${origin}/api/v1${path}`, {credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(30000)});
+  } catch {
+    throw new ApiError('No pudimos cargar el documento. Revisa tu conexión e inténtalo nuevamente.', 0);
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ApiError(apiMessage(body?.error?.message || body?.message || statusMessage(response.status)), response.status);
+  }
+  return response.blob();
+}
+
+/**
  * Fase A3 del panel del administrador: descarga un archivo de la API (por ejemplo el CSV de Solicitudes) con la sesión y
  * lo guarda con el nombre que manda el servidor. Devuelve {truncated} cuando el servidor avisa que cortó el archivo.
  */
