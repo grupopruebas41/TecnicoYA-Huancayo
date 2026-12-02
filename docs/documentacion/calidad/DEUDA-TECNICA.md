@@ -34,3 +34,17 @@
 | php:S5693 | 1 | Límite de tamaño de la subida | **Revisado y aceptado por Pimentel** (D-46, 5 MB). En el último análisis sigue `OPEN` en SonarQube: hay que volver a aceptarlo en la interfaz. |
 
 Total: **332 hallazgos de mantenibilidad** en el código nuevo, de severidad Medium, Low o Info, más S5693.
+
+## Otras deudas (fuera de SonarQube)
+
+### DEF-82 · Cambio de cuenta intermitente en las Cypress de S04
+
+- **Estado:** abierto. Se corrige en la fase de cierre del panel del administrador.
+- **Síntoma:** `switchAccount` (`cypress/e2e/sprint-03/helpers.js`) cierra sesión, inicia con otra cuenta y recarga, pero el panel no aparece porque `GET /me` responde 401. En la Fase A3, el login respondió 419.
+- **Corridas:**
+  - 45425981779 (S04-TC-088);
+  - 45450004938 (S04-TC-087);
+  - 45485928414 (S04-TC-088, 419);
+  - 46780861617 (S04-TC-087, PR #71, 2026-12-01).
+- **Sospecha (sin confirmar):** la SPA de la cuenta anterior sigue haciendo peticiones con el mismo juego de cookies. En la captura de la run 46780861617 había un `GET /technicians/me/home` del tablero del técnico todavía en curso. Su respuesta trae la cookie de una sesión nueva sin autenticar y reemplaza la del login recién hecho.
+- **Propuesta:** antes de cambiar de cuenta, dejar la SPA sin peticiones (navegar a una página sin API) o hacer el cambio por la interfaz. Sin reintentos que oculten el fallo.

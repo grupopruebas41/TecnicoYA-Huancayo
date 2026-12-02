@@ -2,6 +2,15 @@
 
 Archivo de relevo de Claude Code (regla 12 de AGENTS.md). La entrada más reciente va primero. Al empezar, leer también [HANDOFF-codex.md](HANDOFF-codex.md).
 
+## 2026-12-01 · #71 integrado y main traído al #70
+
+- **#71:** «CI / backend» fallaba en `composer audit`, con 5 avisos de Symfony. Se llevó DEF-89 con cherry-pick (`5354957`); Pimentel lo integró (`5883d4b`).
+- **#70:** se trajo `main` con merge (`aa22c4a`):
+  - `composer.lock` igual al de `main`, con las versiones parcheadas;
+  - `composer audit --locked` sin avisos;
+  - en `REGISTRO-DEFECTOS.csv`, una fila por defecto de DEF-82 a DEF-90.
+- **DEF-82:** se le agregó la falla de S04-TC-087 en la run `46780861617` (401 en `/me` al cambiar de cuenta), también en `DEUDA-TECNICA.md`. Se corrige en la fase de cierre; no hay DEF nuevo.
+
 ## 2026-12-01 · Segunda revisión del #70 y D-125 (Chrome 157)
 
 - **PR #71** (`feature/pimentel/e2e-cierre/s07`, desde `main`):
