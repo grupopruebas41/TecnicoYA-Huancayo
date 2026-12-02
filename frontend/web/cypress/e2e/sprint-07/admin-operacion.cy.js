@@ -128,7 +128,8 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
       const open = data.searching.reduce((sum, item) => sum + item.open_offers.length, 0);
       const waiting = data.searching.filter((item) => item.open_offers.length === 0).length;
       expect(data).to.have.property("pending_overdue");
-      cy.get('[role="group"][aria-label="Resumen del emparejamiento"] .adm-kpi').then(($kpis) => {
+      // DEF-91: .should() y no .then(): el tablero se dibuja después de la respuesta; se espera a que muestre esos datos.
+      cy.get('[role="group"][aria-label="Resumen del emparejamiento"] .adm-kpi').should(($kpis) => {
         expect([...$kpis].map((kpi) => kpi.textContent)).to.deep.eq([`${waiting}Buscando técnico`, `${open}Ofertas abiertas`,
           `${data.pending.length}Pendiente de 24 h`, `${data.expired_offers.length + data.pending_overdue.length}Vencidas recientes`]);
       });
@@ -154,9 +155,15 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
     });
     cy.get(".adm-alert").first().find('button[aria-label^="Ver la solicitud"]').should("have.class", "adm-btn-secondary");
     // DEF-87: con el ítem activo, el contador queda a la derecha y a la misma altura que el texto.
-    nav().contains("button", "Alertas operativas").should("have.attr", "aria-current", "page").then(($item) => {
-      const label = $item.find(".panel-label")[0].getBoundingClientRect();
-      const badge = $item.find(".panel-nav-badge")[0].getBoundingClientRect();
+    // DEF-91: el contador sale de GET /admin/dashboard, que responde aparte de la página de alertas. Con .then() la prueba
+    // leía el ítem una sola vez y, si esa respuesta no había llegado, el contador no existía (run 46798904913). .should()
+    // reintenta el bloque hasta que el contador aparece; las condiciones de posición son las mismas.
+    nav().contains("button", "Alertas operativas").should("have.attr", "aria-current", "page").should(($item) => {
+      const labelElement = $item.find(".panel-label")[0];
+      const badgeElement = $item.find(".panel-nav-badge")[0];
+      expect(badgeElement, "contador del menú").to.exist;
+      const label = labelElement.getBoundingClientRect();
+      const badge = badgeElement.getBoundingClientRect();
       expect(badge.left).to.be.gte(label.right - 1);
       expect(badge.top).to.be.lt(label.bottom);
       expect(badge.bottom).to.be.gt(label.top);
@@ -181,7 +188,15 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
     cy.get("label").contains("Fecha de creación").parent().find("select").select("Últimos 7 días");
     cy.wait("@list").its("request.url").should("contain", "created_from=");
     cy.contains("button", "Limpiar filtros").should("be.enabled").click();
-    cy.wait("@list").its("request.url").should("not.contain", "status=").and("not.contain", "created_from=");
+    // DEF-91: antes de leer la primera fila se espera a que la tabla muestre la respuesta sin filtros; con .then() directo
+    // podía leerse una fila de la lista filtrada que React estaba por reemplazar.
+    cy.wait("@list").then(({ request, response }) => {
+      expect(request.url).not.to.contain("status=").and.not.to.contain("created_from=");
+      const ids = response.body.data.items.map((item) => String(item.id));
+      cy.get(".adm-requests-table tbody tr").should(($rows) => {
+        expect([...$rows].map((row) => row.querySelector(".adm-row-id").textContent)).to.have.members(ids);
+      });
+    });
     cy.get('[role="group"][aria-label="Filtrar por estado"]').contains("button", /^Todas/).should("have.attr", "aria-pressed", "true");
     cy.get(".adm-requests-table tbody tr").first().then(($row) => {
       const id = $row.find(".adm-row-id").text();
@@ -198,16 +213,17 @@ describe("Panel del administrador: Operación (Fase A3)", () => {
     ["Buscando técnico", "Ofertas abiertas", "Pendiente de 24 h", "Vencidas recientes"].forEach((name) => cy.get(`section[aria-label="${name}"]`).should("exist"));
     cy.get('[role="note"]').invoke("text").should("match", /en los próximos 10 min$/);
     cy.contains("button", "Ver solicitud").should("not.exist");
-    cy.get("label").contains("Distrito").parent().find("select").find("option").then(($options) => {
+    // DEF-91: las opciones de distrito salen de los datos del tablero; .should() espera a que estén dibujadas.
+    cy.get("label").contains("Distrito").parent().find("select").find("option").should(($options) => {
       const districts = [...$options].map((option) => option.value).filter(Boolean);
       expect(districts, "distritos con solicitudes que buscan o esperan").to.include("Chilca");
-      cy.get("label").contains("Distrito").parent().find("select").select("Chilca");
-      cy.get("button.adm-live-card").each(($card) => expect($card.text()).to.contain("Chilca"));
-      cy.get("button.adm-live-card").first().then(($card) => {
-        const id = $card.attr("aria-label").replace("Ver la solicitud ", "");
-        cy.wrap($card).click();
-        cy.contains("h2", `Solicitud N.º ${id}`).should("be.visible");
-      });
+    });
+    cy.get("label").contains("Distrito").parent().find("select").select("Chilca");
+    cy.get("button.adm-live-card").each(($card) => expect($card.text()).to.contain("Chilca"));
+    cy.get("button.adm-live-card").first().then(($card) => {
+      const id = $card.attr("aria-label").replace("Ver la solicitud ", "");
+      cy.wrap($card).click();
+      cy.contains("h2", `Solicitud N.º ${id}`).should("be.visible");
     });
   });
 
