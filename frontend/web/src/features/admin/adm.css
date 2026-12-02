@@ -870,3 +870,151 @@ button.adm-live-card { min-height: 90px; padding: 8px 8px 8px 10px; row-gap: 0; 
 .adm-live-main { gap: 2px; }
 .adm-live-meta { gap: 0 10px; line-height: 1.4; }
 .adm-live-timer .adm-mini-ring { width: 30px; height: 30px; }
+
+/* ── Fase A4 · Personas (Usuarios, Verificación de técnicos y Desempeño de técnicos) ──────────────────────────────── */
+
+/* Pestañas accesibles (Usuarios y Verificación): 44 px, foco visible y la seleccionada subrayada con el acento. */
+.adm-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--ty-border); }
+.adm-tabs [role="tab"] {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ty-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm-tabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--ty-accent); color: var(--ty-text); }
+.adm-tabs [role="tab"]:hover { color: var(--ty-text); }
+.adm-tabs [role="tab"]:focus-visible, .adm-tabpanel:focus-visible { outline: 3px solid var(--ty-accent); outline-offset: 2px; }
+.adm-tab-count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ty-raised);
+  color: var(--ty-text);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.adm-tabpanel { padding-top: 14px; }
+
+/* Persona: círculo con iniciales, nombre y correo. */
+.adm-person { display: inline-flex; gap: 10px; align-items: center; min-width: 0; }
+.adm-person > span:last-child { display: grid; min-width: 0; }
+.adm-person small { color: var(--ty-muted); overflow-wrap: anywhere; }
+.adm-avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ty-accent) 22%, var(--ty-surface));
+  color: var(--ty-text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.adm-avatar.is-large { width: 56px; height: 56px; font-size: 1.1rem; }
+.adm-role { display: inline-flex; gap: 6px; align-items: center; }
+.adm-role .panel-svg-icon { width: 16px; height: 16px; margin: 0; color: var(--ty-muted); }
+.adm-muted { color: var(--ty-muted); }
+.adm-hint { margin: 4px 0 0; color: var(--ty-muted); font-size: 0.88rem; }
+.adm-users-table td, .adm-performance-table td { white-space: normal; }
+
+/* Detalle del usuario y ficha del técnico: encabezado con iniciales, estado y acciones. */
+.adm-user-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; align-items: center; }
+.adm-user-head > .adm-request-actions, .adm-user-head > p { grid-column: 1 / -1; }
+.adm-user-summary { display: grid; gap: 4px; min-width: 0; }
+.adm-user-summary h3, .adm-user-summary p { margin: 0; }
+.adm-user-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adm-data-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px 20px; }
+.adm-phone { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.adm-phone > span:first-child { font-variant-numeric: tabular-nums; }
+.adm-phone small { flex-basis: 100%; }
+.adm-history { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.adm-history li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ty-border);
+}
+.adm-history li:last-child { border-bottom: 0; }
+.adm-history li p { flex-basis: 100%; margin: 0; }
+.adm-history li .adm-status { margin-left: auto; }
+
+/* Bandeja de verificación: tarjetas clicables de 44 px o más, la espera a la derecha. */
+.adm-queue { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.adm-queue-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--ty-border);
+  border-left: 4px solid var(--tone-a, var(--ty-accent));
+  border-radius: 14px;
+  background: var(--ty-surface);
+  color: var(--ty-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm-queue-card:hover { border-color: var(--ty-accent); }
+.adm-queue-card:focus-visible { outline: 3px solid var(--ty-accent); outline-offset: 2px; }
+.adm-queue-main { display: grid; gap: 2px; min-width: 0; }
+.adm-queue-main small { color: var(--ty-muted); overflow-wrap: anywhere; }
+.adm-queue-main .adm-queue-note { color: var(--ty-text); }
+.adm-queue-side { display: grid; gap: 6px; justify-items: end; }
+.adm-queue-time { display: inline-flex; gap: 6px; align-items: center; color: var(--ty-muted); font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
+.adm-queue-time .panel-svg-icon { width: 16px; height: 16px; margin: 0; }
+@media (max-width: 520px) {
+  .adm-queue-card { grid-template-columns: auto minmax(0, 1fr); }
+  .adm-queue-side { grid-column: 1 / -1; justify-items: start; }
+}
+
+/* Ficha de revisión: requisitos, documentos y vista previa. */
+.adm-review { display: grid; gap: 16px; }
+.adm-review > .adm-btn { justify-self: start; }
+.adm-checklist, .adm-plain-list, .adm-document-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.adm-checklist li { display: flex; gap: 10px; align-items: center; }
+.adm-document-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.adm-document-list li > span:nth-child(2) { display: grid; min-width: 0; }
+.adm-document-list small { color: var(--ty-muted); }
+.adm-documents { display: grid; gap: 12px; }
+.adm-documents h3 { margin: 0; }
+.adm-preview { overflow: hidden; border: 1px solid var(--ty-border); border-radius: 12px; background: var(--ty-raised); }
+.adm-preview-image { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.adm-preview-frame { display: block; width: 100%; height: min(70vh, 640px); border: 0; background: #fff; }
+
+/* Desempeño: métricas, señal con ícono y texto, nota de la columna informativa. */
+.adm-metric { display: grid; }
+.adm-metric small, .adm-signal small, .adm-th-note { color: var(--ty-muted); font-size: 0.8rem; font-weight: 600; }
+.adm-signal { display: grid; gap: 4px; justify-items: start; }
+.adm-th-note { display: block; }
+.adm-performance-table tr[data-alert] td:first-child { box-shadow: inset 4px 0 0 var(--adm-warning-ink); }
+.adm-performance-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.adm-performance-bar .adm-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ty-accent); }
+.adm-retry { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.adm-tabs [role="tab"], .adm-queue-card) { transition: none !important; }
+}
+html[data-motion="reduce"] :is(.adm-tabs [role="tab"], .adm-queue-card) { transition: none !important; }
+/* Visto en las capturas de la Fase A4: la búsqueda y el estado de Usuarios quedaban cortados a 1366 px. */
+.adm-users .adm-filter-controls label { flex-basis: 170px; }
+.adm-users .adm-filter-controls .adm-search { flex: 2 1 280px; }
+/* Visto en las capturas a 390 px: la etiqueta de la señal se estiraba y la franja de alerta tapaba el rótulo de la tarjeta. */
+.adm-responsive td > .adm-status, .adm-signal > .adm-status { justify-self: start; }
+@media (max-width: 760px) {
+  .adm-performance-table tr[data-alert] td:first-child { box-shadow: none; }
+  .adm-performance-table tr[data-alert] { border-left: 4px solid var(--adm-warning-ink); }
+}

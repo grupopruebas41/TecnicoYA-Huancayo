@@ -2,7 +2,8 @@ import React, {useEffect, useState} from 'react';
 import {request} from '../administration/http';
 import PanelShell from '../panel/PanelShell';
 import AdminHome from '../panel/AdminHome';
-import VerificationAdmin from '../administration/VerificationAdmin';
+import AdmVerification from './AdmVerification';
+import AdmPerformance from './AdmPerformance';
 import AnnouncementsAdmin from '../administration/AnnouncementsAdmin';
 import CatalogAdmin from '../administration/CatalogAdmin';
 import StatisticsPage from './StatisticsPage';
@@ -25,7 +26,6 @@ import './adm.css';
 
 /** Secciones en preparación: ícono, tono, qué mostrarán y a qué sección disponible llevar mientras tanto. */
 const UPCOMING = {
-  performance: ['star', 'violet', 'Verás la aceptación, el tiempo de respuesta y los trabajos completados de cada técnico en los últimos 30 días.', 'verification'],
   zones: ['map', 'green', 'Verás los técnicos activos por zona y especialidad y las tarifas de referencia mínima, media y máxima.', 'catalog'],
   plans: ['wallet', 'amber', 'Verás los clientes Premium y Free y podrás activar o retirar Premium con motivo.', 'users'],
   promotions: ['gift', 'orange', 'Podrás crear, programar y retirar promociones para todos los clientes o solo para los Premium.', 'announcements'],
@@ -105,7 +105,7 @@ export function useAdminBadges(user) {
 }
 
 /** Secciones del menú en orden; cada una con el permiso que la habilita (D-119). */
-function adminSections(user, onTour) {
+function adminSections(user, onTour, onResolved) {
   const can = code => user.permissions?.includes(code);
   // La página en preparación busca su destino en la lista final (se lee al dibujarla, cuando ya está armada).
   let list = [];
@@ -124,8 +124,10 @@ function adminSections(user, onTour) {
     can('users.manage') && {id: 'users', group: 'Personas', label: 'Usuarios', icon: 'users',
       render: ({intent}) => <UsersAdmin currentUserId={user.id} intent={intent}/>},
     can('technicians.verify') && {id: 'verification', group: 'Personas', label: 'Verificación de técnicos', icon: 'verify',
-      render: () => <VerificationAdmin/>},
-    upcoming('performance', 'Personas', 'Desempeño de técnicos', 'dashboard.view'),
+      render: () => <AdmVerification onResolved={onResolved}/>},
+    // Fase A4: Desempeño de técnicos de 30 días (D-126), con el mismo permiso que la verificación.
+    can('technicians.verify') && {id: 'performance', group: 'Personas', label: 'Desempeño de técnicos', icon: 'star',
+      render: ({navigate}) => <AdmPerformance navigate={navigate}/>},
     can('catalog.manage') && {id: 'catalog', group: 'Negocio', label: 'Catálogo', icon: 'catalog', render: () => <CatalogAdmin/>},
     upcoming('zones', 'Negocio', 'Zonas y tarifas de referencia', 'dashboard.view'),
     upcoming('plans', 'Negocio', 'Planes y Premium', 'users.manage'),
@@ -152,7 +154,7 @@ function adminSections(user, onTour) {
 export default function AdminApp({user, roleLabel, extraSections, notificationTarget, onLogout, onUserChange, busy, notice, onExpired}) {
   const [badges, refreshBadges] = useAdminBadges(user);
   const [tour, setTour] = useState(false);
-  const sections = [...adminSections(user, () => setTour(true)), ...extraSections];
+  const sections = [...adminSections(user, () => setTour(true), refreshBadges), ...extraSections];
   return <PanelShell user={user} role="admin" roleLabel={roleLabel} navLabel="Administración" sections={sections} onLogout={onLogout}
     onUserChange={onUserChange} busy={busy} notice={notice} modern onExpired={onExpired} notificationTarget={notificationTarget}
     badges={badges} onNavigate={refreshBadges}>

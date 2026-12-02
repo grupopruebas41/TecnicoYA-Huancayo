@@ -2,6 +2,23 @@
 
 Archivo de relevo de Claude Code (regla 12 de AGENTS.md). La entrada más reciente va primero. Al empezar, leer también [HANDOFF-codex.md](HANDOFF-codex.md).
 
+## 2026-12-02 · Fase A4 · Personas (PR desde `feature/pimentel/admin/a4-personas`)
+
+- **Decisiones:**
+  - D-126: métricas de Desempeño; las cancelaciones son solo informativas;
+  - D-127: teléfono enmascarado con «Mostrar» auditado, sin dirección y sin datos de discapacidad.
+- **Hecho:**
+  - Usuarios con filtros, chips por rol, orden del servidor y detalle con pestañas;
+  - Verificación con bandeja por pestañas, vista previa segura y nota de 10 a 500;
+  - Desempeño de técnicos;
+  - demo con documentos de demostración (DEF-92);
+  - catálogo corregido (DEF-93).
+- **Pruebas:** Pest S07-TC-251 a 269, Vitest S07-TC-270 a 279 y Cypress S07-TC-280 a 282. Resultados en `evidencias/sprint-07/admin-a4/README.md`.
+- **Notas:**
+  - la Vitest completa da vencimientos por tiempo con todos los procesos; con `--maxWorkers=2`, 580 de 580;
+  - Pest en paralelo no sirve en local (no puede crear las bases por proceso); se corre en serie, unos 22 min.
+- **Siguiente:** Fase A5, desde S07-TC-283.
+
 ## 2026-12-01 · #71 integrado y main traído al #70
 
 - **#71:** «CI / backend» fallaba en `composer audit`, con 5 avisos de Symfony. Se llevó DEF-89 con cherry-pick (`5354957`); Pimentel lo integró (`5883d4b`).

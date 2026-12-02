@@ -219,9 +219,19 @@ Route::prefix('v1')->group(function () {
                 Route::post('{user}/access-reset', [AdminUserController::class, 'resetAccess'])->whereNumber('user');
                 Route::delete('{user}/sessions', [AdminUserController::class, 'closeSessions'])->whereNumber('user');
                 Route::post('{user}/activation-link', [AdminUserController::class, 'activationLink'])->whereNumber('user');
+                // Fase A4: pestañas del detalle y «Mostrar» el teléfono (D-127).
+                Route::get('{user}/activity', [AdminUserController::class, 'activity'])->whereNumber('user');
+                Route::get('{user}/requests', [AdminUserController::class, 'requests'])->whereNumber('user');
+                Route::get('{user}/offers', [AdminUserController::class, 'offers'])->whereNumber('user');
+                Route::get('{user}/audit', [AdminUserController::class, 'audit'])->whereNumber('user');
+                Route::post('{user}/phone-reveal', [AdminUserController::class, 'revealPhone'])->whereNumber('user');
             });
             Route::prefix('technicians')->middleware('permission:technicians.verify')->group(function () {
                 Route::get('/', [AdminTechnicianController::class, 'index']);
+                // Fase A4: desempeño de 30 días (D-126) y vista previa segura de un documento.
+                Route::get('performance', [AdminTechnicianController::class, 'performance']);
+                Route::get('{technician}/documents/{document}/preview', [AdminTechnicianController::class, 'preview'])
+                    ->whereNumber('technician')->whereNumber('document');
                 Route::get('{technician}', [AdminTechnicianController::class, 'show'])->whereNumber('technician');
                 Route::post('{technician}/reviews', [AdminTechnicianController::class, 'review'])->whereNumber('technician');
                 // D-32 y D-50: suspensión y reactivación con motivo; sin pantalla hasta el Sprint 7.

@@ -5,7 +5,8 @@ import {validateReason} from './adminRules';
  * Confirmación de una acción sensible con motivo obligatorio (D-85). Con `word`, además hay que escribir esa palabra
  * (ELIMINAR). Atrapa el foco, Escape cancela y el foco vuelve al botón que lo abrió.
  */
-export default function ReasonDialog({title, description, confirmLabel, danger = false, word = null, busy = false, error = '', minLength = 5, onCancel, onConfirm}) {
+export default function ReasonDialog({title, description, confirmLabel, danger = false, word = null, busy = false, error = '', minLength = 5,
+  label = 'Motivo (queda en la auditoría)', noun = 'el motivo', onCancel, onConfirm}) {
   const [reason, setReason] = useState('');
   const [typed, setTyped] = useState('');
   const [errors, setErrors] = useState({});
@@ -26,7 +27,7 @@ export default function ReasonDialog({title, description, confirmLabel, danger =
   function submit(event) {
     event.preventDefault();
     if (busy) return;
-    const invalid = validateReason(reason, minLength);
+    const invalid = validateReason(reason, minLength, noun);
     setErrors(invalid);
     if (Object.keys(invalid).length || (word && typed !== word)) return;
     onConfirm(reason.trim());
@@ -37,7 +38,7 @@ export default function ReasonDialog({title, description, confirmLabel, danger =
       <h2>{title}</h2>
       <p>{description}</p>
       <form noValidate onSubmit={submit}>
-        <label htmlFor="admin-reason">Motivo (queda en la auditoría)</label>
+        <label htmlFor="admin-reason">{label}</label>
         <textarea id="admin-reason" rows={3} maxLength={500} value={reason} disabled={busy} aria-invalid={Boolean(errors.reason)}
           aria-describedby={errors.reason ? 'admin-reason-error' : undefined} onChange={event => setReason(event.target.value)}/>
         {errors.reason && <p id="admin-reason-error" className="field-error" role="alert">{errors.reason[0]}</p>}

@@ -214,7 +214,8 @@ it('S07-TC-113 el detalle muestra datos, historial de solicitudes y auditoría d
     $this->actingAs($this->admin)->postJson("/api/v1/admin/users/{$created['id']}/block", ['reason' => 'Pagos no reconocidos.', 'expected_version' => $created['version']])->assertOk();
 
     $detail = $this->actingAs($this->admin)->getJson("/api/v1/admin/users/{$created['id']}")->assertOk()->json('data');
-    expect($detail['user'])->toMatchArray(['id' => $created['id'], 'status' => 'blocked', 'phone' => '987654321', 'district' => ['id' => Sprint07::districtId(), 'name' => 'Huancayo']])
+    // Fase A4 (D-127): el teléfono sale enmascarado (solo los 3 últimos dígitos); el completo, con «Mostrar» (S07-TC-253).
+    expect($detail['user'])->toMatchArray(['id' => $created['id'], 'status' => 'blocked', 'phone_masked' => '••• ••• 321', 'district' => ['id' => Sprint07::districtId(), 'name' => 'Huancayo']])
         ->and($detail['client'])->toMatchArray(['client_type' => 'household'])
         ->and(collect($detail['requests'])->pluck('status')->sort()->values()->all())->toBe(['completed', 'sent'])
         ->and(collect($detail['audit'])->pluck('action')->all())->toBe(['user.blocked', 'user.created'])
@@ -229,7 +230,8 @@ it('S07-TC-114 edita datos con versión y motivo, audita antes y después y no c
 
     $edited = $patch(['family_names' => 'Huamán Torres', 'phone' => '911222333', 'district_id' => Sprint07::districtId('EL-TAMBO'),
         'reason' => 'El cliente corrigió sus datos.', 'expected_version' => $created['version']])->assertOk()->json('data');
-    expect($edited)->toMatchArray(['name' => 'Rosa Elena Huamán Torres', 'phone' => '911222333', 'version' => $created['version'] + 1]);
+    // Fase A4 (D-127): la respuesta trae el teléfono enmascarado; el cambio completo se comprueba en la auditoría de abajo.
+    expect($edited)->toMatchArray(['name' => 'Rosa Elena Huamán Torres', 'phone_masked' => '••• ••• 333', 'version' => $created['version'] + 1]);
     $patch(['phone' => '944555666', 'reason' => 'Cambio perdido.', 'expected_version' => $created['version']])
         ->assertStatus(409)->assertJsonPath('error.code', 'STALE_VERSION');
     Sprint01::assertSpanishValidation($patch(['email' => 'ocupado@example.test', 'reason' => 'Cambio de correo.', 'expected_version' => $edited['version']]), ['email']);
@@ -342,7 +344,7 @@ it('S07-TC-119 eliminar anonimiza la cuenta con ELIMINAR y motivo: borra datos p
     Sprint01::assertSpanishValidation($delete(['reason' => 'Pedido del titular.', 'confirmation' => 'eliminar']), ['confirmation']);
     Sprint01::assertSpanishValidation($delete(['confirmation' => 'ELIMINAR']), ['reason']);
     $done = $delete(['reason' => 'Derecho de cancelación pedido por el titular.', 'confirmation' => 'ELIMINAR'])->assertOk()->json('data');
-    expect($done)->toMatchArray(['status' => 'anonymized', 'name' => 'Usuario eliminado', 'phone' => null]);
+    expect($done)->toMatchArray(['status' => 'anonymized', 'name' => 'Usuario eliminado', 'phone_masked' => null]); // Fase A4 (D-127)
 
     $row = DB::table('users')->find($created['id']);
     expect($row->email)->toBe("anonimo-{$created['id']}@anonimo.invalid")->and($row->given_names)->toBeNull()->and($row->family_names)->toBeNull()

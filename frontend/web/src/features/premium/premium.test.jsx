@@ -150,7 +150,8 @@ test('S05-TC-271 el administrador activa Premium desde el detalle del usuario co
     return {data: detail(plan)};
   });
   render(<UserDetail id={9} currentUserId={1} onBack={vi.fn()}/>);
-  expect(await screen.findByText('Free')).toBeInTheDocument();
+  // Fase A4: el plan se ve en la etiqueta del encabezado y en la pestaña Datos; se comprueba la etiqueta.
+  expect((await screen.findByRole('group', {name: 'Acciones de la cuenta'})).closest('header').querySelector('.adm-user-meta')).toHaveTextContent('Free');
   fireEvent.click(screen.getByRole('button', {name: 'Activar Premium'}));
   const dialog = screen.getByRole('dialog', {name: 'Activar el plan Premium'});
   fireEvent.change(within(dialog).getByLabelText('Motivo (queda en la auditoría)'), {target: {value: 'Demostración del plan Premium'}});

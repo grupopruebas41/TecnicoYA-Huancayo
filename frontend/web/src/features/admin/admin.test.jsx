@@ -165,13 +165,16 @@ test('S07-TC-133 el listado de usuarios busca y filtra con la consulta del servi
   routes['/admin/users'] = path => { calls.push(path); return {data: {items: [user(), user({id: 22, name: 'Luis Rojas', status: 'pending_activation', role: 'technician'})], page: 1, per_page: 20, total: 45}}; };
   render(<UsersAdmin currentUserId={7}/>);
   const table = await screen.findByRole('table', {name: 'Usuarios (45)'});
-  expect(within(table).getByText('Pendiente de activación')).toHaveClass('admin-status', 'is-pending_activation');
+  // Fase A4: el estado va con color, ícono y texto (.adm-status con data-tone, antes .admin-status), el rol es un chip con
+  // contador (antes un select «Rol») y las fechas de alta son un solo control «Fecha de alta» (antes «Alta desde/hasta»).
+  expect(within(table).getByText('Pendiente de activación').closest('.adm-status')).toHaveAttribute('data-tone', 'warning');
   expect(within(table).getByText('Técnico')).toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText('Rol'), {target: {value: 'client'}});
+  fireEvent.click(within(screen.getByRole('group', {name: 'Filtrar por rol'})).getByRole('button', {name: /^Clientes/}));
   fireEvent.change(screen.getByLabelText('Estado'), {target: {value: 'blocked'}});
   fireEvent.change(screen.getByLabelText('Distrito'), {target: {value: '2'}});
-  fireEvent.change(screen.getByLabelText('Alta desde'), {target: {value: '2026-10-01'}});
+  fireEvent.change(screen.getByLabelText('Fecha de alta'), {target: {value: 'custom'}});
+  fireEvent.change(screen.getByLabelText('Desde'), {target: {value: '2026-10-01'}});
   fireEvent.change(screen.getByLabelText('Buscar por nombre o correo'), {target: {value: ' rosa '}});
   fireEvent.submit(screen.getByRole('search', {name: 'Buscar usuarios'}));
   await waitFor(() => expect(calls.at(-1)).toBe('/admin/users?q=rosa&role=client&status=blocked&district_id=2&created_from=2026-10-01&page=1&per_page=20'));
@@ -229,16 +232,23 @@ test('S07-TC-136 el detalle muestra datos, historial y auditoría, con acciones 
   routes['/admin/users/21'] = () => ({data: detail({status: 'blocked'})});
   routes['/admin/users/7'] = () => ({data: detail({id: 7, name: 'Ana Quispe', role: 'admin'})});
   routes['/admin/users'] = () => ({data: {items: [user({status: 'blocked'}), user({id: 7, name: 'Ana Quispe', role: 'admin'})], page: 1, per_page: 20, total: 2}});
+  // Fase A4: la fila se abre con «Ver a …» (o con un clic en la fila) y el historial y la auditoría pasan a pestañas
+  // paginadas (GET …/requests y …/audit) en lugar de secciones fijas del detalle.
+  // El simulador toma el primer prefijo que coincide: las rutas de las pestañas van antes que /admin/users/21.
+  routes = {'/admin/users/21/requests': () => ({data: {items: detail().requests, page: 1, per_page: 10, total: 1}}),
+    '/admin/users/21/audit': () => ({data: {items: detail().audit, page: 1, per_page: 10, total: 1}}), ...routes};
   render(<UsersAdmin currentUserId={7}/>);
-  fireEvent.click(await screen.findByRole('button', {name: 'Rosa Huamán'}));
+  fireEvent.click(await screen.findByRole('button', {name: 'Ver a Rosa Huamán'}));
   const actions = await screen.findByRole('group', {name: 'Acciones de la cuenta'});
   expect(within(actions).getAllByRole('button').map(button => button.textContent)).toEqual(['Editar', 'Activar Premium', 'Desbloquear', 'Restablecer acceso', 'Cerrar sesiones', 'Eliminar']); // Fase 6: plan del cliente (D-98).
-  expect(screen.getByRole('region', {name: 'Historial de solicitudes'})).toHaveTextContent('Reparación de hardware · Huancayo');
-  expect(screen.getByRole('region', {name: 'Auditoría de la cuenta'})).toHaveTextContent('Alta de usuario');
-  expect(screen.getByRole('region', {name: 'Auditoría de la cuenta'})).toHaveTextContent('Alta por soporte.');
+  fireEvent.click(screen.getByRole('tab', {name: 'Solicitudes'}));
+  expect(await screen.findByRole('tabpanel', {name: 'Solicitudes'})).toHaveTextContent('Reparación de hardware');
+  fireEvent.click(screen.getByRole('tab', {name: 'Auditoría'}));
+  expect(await screen.findByText('Alta por soporte.')).toBeInTheDocument();
+  expect(screen.getByRole('tabpanel', {name: 'Auditoría'})).toHaveTextContent('Alta de usuario');
 
   fireEvent.click(screen.getByRole('button', {name: '← Volver a usuarios'}));
-  fireEvent.click(await screen.findByRole('button', {name: 'Ana Quispe'}));
+  fireEvent.click(await screen.findByRole('button', {name: 'Ver a Ana Quispe'}));
   const own = await screen.findByRole('group', {name: 'Acciones de la cuenta'});
   expect(within(own).getByRole('button', {name: 'Editar'})).toBeEnabled();
   expect(within(own).getByRole('button', {name: 'Bloquear'})).toBeDisabled();
@@ -255,7 +265,7 @@ test('S07-TC-137 bloquear exige motivo y confirmación, envía la versión y mue
   routes['/admin/users/21'] = () => ({data: detail({status: blocked ? 'blocked' : 'active'})});
   routes['/admin/users'] = () => ({data: {items: [user()], page: 1, per_page: 20, total: 1}});
   render(<UsersAdmin currentUserId={7}/>);
-  fireEvent.click(await screen.findByRole('button', {name: 'Rosa Huamán'}));
+  fireEvent.click(await screen.findByRole('button', {name: 'Ver a Rosa Huamán'})); // Fase A4: la fila se abre con «Ver a …»
   fireEvent.click(await screen.findByRole('button', {name: 'Bloquear'}));
   let dialog = screen.getByRole('dialog', {name: 'Bloquear cuenta'});
   expect(within(dialog).getByLabelText('Motivo (queda en la auditoría)')).toHaveFocus();
@@ -284,7 +294,7 @@ test('S07-TC-138 eliminar pide motivo y escribir ELIMINAR; editar envía solo lo
   };
   routes['/admin/users'] = () => ({data: {items: [user()], page: 1, per_page: 20, total: 1}});
   render(<UsersAdmin currentUserId={7}/>);
-  fireEvent.click(await screen.findByRole('button', {name: 'Rosa Huamán'}));
+  fireEvent.click(await screen.findByRole('button', {name: 'Ver a Rosa Huamán'})); // Fase A4: la fila se abre con «Ver a …»
   fireEvent.click(await screen.findByRole('button', {name: 'Eliminar'}));
   const dialog = screen.getByRole('dialog', {name: 'Eliminar cuenta'});
   expect(dialog).toHaveTextContent('Sus solicitudes se conservan sin datos personales.');
